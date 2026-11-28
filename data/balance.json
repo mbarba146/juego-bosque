@@ -1,0 +1,194 @@
+{
+  "world": {
+    "width": 360,
+    "height": 1200,
+    "base_y": 1125
+  },
+  "player": {
+    "speed": 100,
+    "carry_capacity": 8,
+    "action_range": 36,
+    "hit_interval_s": 0.4,
+    "damage": 1,
+    "drop_item_s": 0.08,
+    "serve_item_s": 0.4,
+    "counter_range": 35,
+    "coin_pickup_range": 35
+  },
+  "resources": {
+    "wood": {
+      "label": "madera"
+    },
+    "meat_rabbit": {
+      "label": "carne de conejo",
+      "price": 3
+    },
+    "meat_deer": {
+      "label": "carne de venado",
+      "price": 8
+    }
+  },
+  "trees": {
+    "pine": {
+      "hp": 4,
+      "wood": 3,
+      "respawn_s": 15
+    },
+    "oak": {
+      "hp": 6,
+      "wood": 4,
+      "respawn_s": 18
+    }
+  },
+  "animals": {
+    "rabbit": {
+      "hp": 2,
+      "meat_type": "meat_rabbit",
+      "meat": 1,
+      "respawn_s": 8,
+      "flee_radius": 60,
+      "flee_speed": 70,
+      "flee_time_s": 1.2
+    },
+    "deer": {
+      "hp": 5,
+      "meat_type": "meat_deer",
+      "meat": 2,
+      "respawn_s": 14,
+      "flee_radius": 60,
+      "flee_speed": 80,
+      "flee_time_s": 1.2
+    }
+  },
+  "zones": {
+    "zone_1": {
+      "name": "Linde del bosque",
+      "y_min": 800,
+      "y_max": 1200,
+      "trees": {
+        "pine": 10
+      },
+      "animals": {
+        "rabbit": 6,
+        "deer": 2
+      },
+      "unlocked": true
+    },
+    "zone_2": {
+      "name": "Claro del arroyo",
+      "y_min": 400,
+      "y_max": 800,
+      "trees": {
+        "oak": 12
+      },
+      "animals": {
+        "rabbit": 2,
+        "deer": 5
+      },
+      "unlocked": false
+    }
+  },
+  "shop": {
+    "counter_capacity": 20,
+    "queue_max": 4,
+    "queue_start": 2,
+    "seller_serve_item_s": 0.5
+  },
+  "customers": {
+    "spawn_interval_s": 4,
+    "buy_min": 1,
+    "buy_max": 2,
+    "patience_s": null,
+    "scarf_coin": 1
+  },
+  "upgrades": [
+    {
+      "id": "mochila",
+      "name": "Mochila de cuero",
+      "effect": {
+        "carry_capacity": 14
+      },
+      "coins": 20,
+      "wood": 5,
+      "requires": [],
+      "optional": false
+    },
+    {
+      "id": "hacha_hierro",
+      "name": "Hacha de hierro",
+      "effect": {
+        "damage": 2
+      },
+      "coins": 45,
+      "wood": 15,
+      "requires": [
+        "mochila"
+      ],
+      "optional": false
+    },
+    {
+      "id": "vendedor",
+      "name": "Contratar vendedor",
+      "effect": {
+        "seller": true
+      },
+      "coins": 80,
+      "wood": 20,
+      "requires": [
+        "hacha_hierro"
+      ],
+      "optional": false
+    },
+    {
+      "id": "camino_z2",
+      "name": "Camino al claro",
+      "effect": {
+        "unlock_zone": "zone_2"
+      },
+      "coins": 120,
+      "wood": 35,
+      "requires": [
+        "vendedor"
+      ],
+      "optional": false
+    },
+    {
+      "id": "botas",
+      "name": "Botas de cuero",
+      "effect": {
+        "speed": 125
+      },
+      "coins": 70,
+      "wood": 15,
+      "requires": [
+        "camino_z2"
+      ],
+      "optional": true
+    },
+    {
+      "id": "fila_larga",
+      "name": "Fila más larga",
+      "effect": {
+        "queue_max": 6,
+        "spawn_interval_s": 3
+      },
+      "coins": 120,
+      "wood": 30,
+      "requires": [
+        "botas"
+      ],
+      "optional": true
+    }
+  ],
+  "cards": {
+    "total_in_prototype": 5,
+    "first_card_at_action": 4,
+    "min_gap_s": 60,
+    "drop_chance": 0.1,
+    "pity_s": 120,
+    "zone_gate": {
+      "5": "zone_2"
+    }
+  },
+  "_nota": "Distancias y velocidades = economia.md x 0.5 (mundo 360 px de ancho, vista de 276 px de arte.md). Tiempos sin cambio."
+}

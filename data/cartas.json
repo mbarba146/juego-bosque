@@ -1,0 +1,49 @@
+{
+  "cartas": [
+    {
+      "id": 1,
+      "zona_minima": 1,
+      "voz": "tu",
+      "titulo": "Lista con prisa",
+      "texto": "bufanda amarilla.\nno cruces la niebla.\ncuenta. cuenta.\nantes de que se me vaya.\nsigue contando.",
+      "firma": "[conejito]",
+      "rayas": 20
+    },
+    {
+      "id": 2,
+      "zona_minima": 1,
+      "voz": "tu",
+      "titulo": "Reglas del leñador",
+      "texto": "hacha en el gancho, no en el suelo.\nel pino grande primero.\ncorta, vende, come.\nlos árboles vuelven. tú no.\ncuenta.",
+      "firma": "[conejito]",
+      "rayas": 19
+    },
+    {
+      "id": 3,
+      "zona_minima": 1,
+      "voz": "bosque",
+      "titulo": "Bienvenida",
+      "texto": "Qué bueno que despertaste. Aquí estás bien.\nAnoche cenaste conejo y dormiste junto a la lumbre, con la cobija de lana. Yo cuidé que no se apagara.\nNo hace falta que cuentes nada. Ya comiste, ya dormiste. Descansa. Nosotros nos encargamos del resto.",
+      "firma": "",
+      "rayas": 0
+    },
+    {
+      "id": 4,
+      "zona_minima": 1,
+      "voz": "tu",
+      "titulo": "Las marcas del poste",
+      "texto": "las marcas del poste. las hice yo.\ncuéntalas. cuenta. despacio, de arriba abajo.\nno me vas a creer el número.",
+      "firma": "[conejito]",
+      "rayas": 18
+    },
+    {
+      "id": 5,
+      "zona_minima": 2,
+      "voz": "tu",
+      "titulo": "La deuda",
+      "texto": "la de la bufanda amarilla, la que espera en la fila sin pedir nada: le debo algo grande, lo siento en el pecho como una piedra tibia, y no recuerdo qué es.\nmírala bien cuando llegue.\nsigue contando.",
+      "firma": "[conejito]",
+      "rayas": 16
+    }
+  ]
+}

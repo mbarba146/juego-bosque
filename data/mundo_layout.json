@@ -1,0 +1,116 @@
+{
+  "_nota": "Geometria del mundo (px logicos, mundo de 360x1200) y ritmos que no son balance de economia. Esquema: ver src/game/tipos.ts (interfaz Layout). Posiciones = pies del sprite.",
+  "player": {
+    "start": [
+      170,
+      1118
+    ]
+  },
+  "counter": {
+    "x": 120,
+    "y": 1085,
+    "coin_x": 142,
+    "coin_y": 1072,
+    "meat_x": 106,
+    "meat_y": 1072,
+    "seller_x": 124,
+    "seller_y": 1074,
+    "stand_x": 130,
+    "stand_y": 1098
+  },
+  "queue": {
+    "x0": 172,
+    "y": 1102,
+    "spacing": 14,
+    "spawn_x": 380,
+    "exit_x": 380,
+    "walk_speed": 40
+  },
+  "customers": {
+    "variants": 3,
+    "scarf_every": 6,
+    "scarf_first_index": 3,
+    "scarf_pause_s": 1.2
+  },
+  "upgrade_circles": {
+    "mochila": [
+      96,
+      1160
+    ],
+    "hacha_hierro": [
+      168,
+      1172
+    ],
+    "vendedor": [
+      240,
+      1160
+    ],
+    "camino_z2": [
+      180,
+      826
+    ],
+    "botas": [
+      296,
+      1170
+    ],
+    "fila_larga": [
+      214,
+      1188
+    ]
+  },
+  "buy": {
+    "fill_s": 1.0,
+    "radius": 14
+  },
+  "placement": {
+    "margin_x": 28,
+    "min_spacing": 34,
+    "base_clear_y": 1040,
+    "zone_top_margin": 24,
+    "max_tries": 60
+  },
+  "first_rabbit": [
+    236,
+    1004
+  ],
+  "cards": {
+    "pickup_range": 14,
+    "drop_offset_y": 10
+  },
+  "guide": {
+    "idle_s": 8
+  },
+  "fence": {
+    "y": 800,
+    "top_y": 400
+  },
+  "ui": {
+    "total_cards": 15,
+    "reset_hold_s": 1.5,
+    "card_close_guard_s": 0.4,
+    "type_cps": 45,
+    "type_pause_s": 0.15,
+    "save_interval_s": 10
+  },
+  "pole": {
+    "x": 52,
+    "y": 1064,
+    "groups": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "mark_w": 1,
+    "mark_h": 5,
+    "mark_gap": 1,
+    "group_gap": 3,
+    "pad_x": 2,
+    "pad_top": 4,
+    "pad_bottom": 3,
+    "range": 34,
+    "text": "Veinte rayas.",
+    "text_after": "Veinte inviernos.",
+    "after_card": 6
+  }
+}

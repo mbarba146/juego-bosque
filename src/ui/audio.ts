@@ -1,0 +1,75 @@
+// Sonido: bips sencillos con WebAudio (golpe, moneda, compra y carta). Arrancan con el primer toque
+// (un pointerdown táctil no cuenta como gesto: se desbloquea en pointerup, current-best-practices.md).
+import type { GameEvent } from '../game/tipos';
+import { audioContext } from '../hook';
+
+export class Sonido {
+  private ac: AudioContext | null = null;
+  private out: GainNode | null = null;
+  private lastHit = 0;
+  private hits = 0;
+  muted = false;
+  constructor(private readonly volume: number) {}
+
+  /** Crea o reanuda el contexto: llamar desde un gesto del usuario. */
+  start(): void {
+    try {
+      if (!this.ac) {
+        this.ac = audioContext();
+        this.out = this.ac.createGain();
+        this.out.gain.value = this.muted ? 0 : this.volume;
+        this.out.connect(this.ac.destination);
+        // En iOS, "ambient" respeta el interruptor de silencio y no corta la música del usuario.
+        const nav = navigator as Navigator & { audioSession?: { type: string } };
+        if (nav.audioSession) nav.audioSession.type = 'ambient';
+      }
+      if (this.ac.state !== 'running') void this.ac.resume();
+    } catch {
+      this.ac = null; // sin audio: el juego sigue igual
+    }
+  }
+
+  setMuted(m: boolean): void {
+    this.muted = m;
+    if (this.out) this.out.gain.value = m ? 0 : this.volume;
+  }
+
+  private tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.25, delay = 0, slideTo?: number): void {
+    if (!this.ac || !this.out || this.muted) return;
+    const t = this.ac.currentTime + delay;
+    const o = this.ac.createOscillator();
+    const g = this.ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this.out);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  /** Suena lo que pasó en el paso del juego. */
+  events(events: GameEvent[]): void {
+    for (const e of events) {
+      switch (e.t) {
+        case 'hit': {
+          const now = performance.now();
+          if (now - this.lastHit < 120) break; // un golpe cada 120 ms como máximo
+          this.lastHit = now;
+          this.tone(150 + (this.hits++ % 5) * 4, 0.09, 'square', 0.3, 0, 70); // el tono varía un poco, sin azar
+          break;
+        }
+        case 'felled': this.tone(520, 0.08, 'triangle', 0.25); break;
+        case 'caught': this.tone(660, 0.1, 'sine', 0.3, 0, 880); break;
+        case 'drop': this.tone(300, 0.04, 'square', 0.15); break;
+        case 'scarf_coin': this.tone(660, 0.12, 'sine', 0.15); break;
+        case 'sale': this.tone(880, 0.07, 'square', 0.18); this.tone(1175, 0.09, 'square', 0.18, 0.07); break;
+        case 'coins': this.tone(1320, 0.08, 'triangle', 0.25); break;
+        case 'buy': [523, 659, 784].forEach((f, i) => this.tone(f, 0.14, 'square', 0.22, i * 0.1)); break;
+        case 'card_open': this.tone(220, 0.35, 'sine', 0.3); this.tone(261, 0.35, 'sine', 0.2, 0.05); this.tone(311, 0.5, 'sine', 0.2, 0.1); break;
+        default: break;
+      }
+    }
+  }
+}

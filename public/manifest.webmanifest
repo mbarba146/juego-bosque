@@ -1,0 +1,17 @@
+{
+  "name": "El bosque",
+  "short_name": "Bosque",
+  "description": "Tala, caza, vende y descubre qué pasó en el bosque.",
+  "lang": "es-MX",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b140f",
+  "theme_color": "#1b140f",
+  "icons": [
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

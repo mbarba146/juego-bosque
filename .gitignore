@@ -1,0 +1,46 @@
+# Dependencias y builds
+node_modules/
+dist/
+dist-single/
+*.zip
+*.tgz
+*.map
+
+# Pruebas
+.vitest/
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Secretos y configuración local: nunca se suben
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.npmrc.local
+
+# Material privado del proyecto: vive en otra historia (.git-privado) y no se publica
+/design/
+/docs/
+/.claude/
+/CLAUDE.md
+/CLAUDE.local.md
+/privado.sh
+/.git-privado/
+/assets/provenance.yaml
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
