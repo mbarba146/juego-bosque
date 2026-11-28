@@ -33,3 +33,11 @@ Las pruebas en navegador usan Chrome, Edge o Chromium si están instalados (vari
 
 El sitio se publica con GitHub Actions desde `dist/`. Si encuentras un problema de seguridad,
 repórtalo en privado desde la pestaña Security del repositorio ("Report a vulnerability").
+
+## Derechos
+
+© 2026 Marcelo. Todos los derechos reservados. El código, la historia, los textos de las cartas
+y el arte de este repositorio no tienen licencia de uso: puedes verlos, pero no copiarlos,
+modificarlos ni redistribuirlos sin permiso.
+
+Las partes de terceros conservan su licencia original; ver `THIRD_PARTY_NOTICES.md`.
