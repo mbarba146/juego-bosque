@@ -7,7 +7,7 @@ import config from '../data/config.json';
 import layout from '../data/mundo_layout.json';
 import { closeCard } from './game/cartas';
 import { newState } from './game/estado';
-import { SAVE_BACKUP_KEY, SAVE_KEY, deserialize, serialize } from './game/guardado';
+import { MAX_SAVE_CHARS, SAVE_BACKUP_KEY, SAVE_KEY, deserialize, serialize } from './game/guardado';
 import { STEP } from './game/rules';
 import { step } from './game/step';
 import type { Balance, Carta, GameData, GameEvent, Input, Layout, State } from './game/tipos';
@@ -34,13 +34,16 @@ let resetting = false;
 function loadSave(): State | null {
   if (manual) return null; // las pruebas guiadas son deterministas: ni cargan ni guardan
   try {
-    if (params.get('reset') === '1') localStorage.removeItem(SAVE_KEY);
+    // ?reset=1 es una ayuda de desarrollo: en un build publicado no existe, para que un enlace
+    // no pueda borrarle la partida a nadie. El borrado del jugador es el del diario (onReset).
+    if (import.meta.env.DEV && params.get('reset') === '1') localStorage.removeItem(SAVE_KEY);
     const text = localStorage.getItem(SAVE_KEY);
     if (!text) return null;
-    const s = deserialize(text);
-    if (!s) { // dañado o de otra versión: copia de respaldo y se empieza de cero
-      localStorage.setItem(SAVE_BACKUP_KEY, text);
+    const s = deserialize(text, data); // valida todo: el almacenamiento no es de confianza
+    if (!s) { // dañado, manipulado o de otra versión: se aparta y se empieza de cero
       localStorage.removeItem(SAVE_KEY);
+      // La copia es solo para poder rescatar una partida; si es enorme no se guarda.
+      if (text.length <= MAX_SAVE_CHARS) localStorage.setItem(SAVE_BACKUP_KEY, text);
     }
     return s;
   } catch {
