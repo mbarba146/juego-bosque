@@ -1,0 +1,27 @@
+# Actualizaciones semanales, agrupadas y con espera: una versión recién publicada no se
+# propone hasta que lleva 7 días fuera (las versiones maliciosas suelen retirarse antes).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      acciones:
+        patterns: ["*"]
