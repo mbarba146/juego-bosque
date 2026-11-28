@@ -1,0 +1,64 @@
+# Publica el juego en GitHub Pages. Solo sube dist/ (el build), nunca el repositorio.
+#
+# Reglas de seguridad de este archivo:
+# - Solo se dispara con push a master o a mano. Nunca pull_request ni pull_request_target.
+# - El token no tiene ningún permiso por defecto; cada job pide lo mínimo.
+# - Cada acción va fijada por el SHA completo del commit (el tag queda en el comentario).
+#   Dependabot propone las actualizaciones; no cambiar un SHA a mano sin comprobarlo.
+# - No usa secretos ni caché.
+name: Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # Instala exactamente lo que fija package-lock.json y no corre scripts de paquetes.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run test:unit
+
+      - run: npm run build
+
+      # Lo único que sale de aquí es dist/.
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
