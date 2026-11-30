@@ -1,0 +1,133 @@
+/* Interfaz del combate (design/ux-v2.md §4). Medidas en pt CSS; las esquinas respetan env(safe-area-inset-*). */
+.cb-ui {
+  --cb-tinta: #1a1220; --cb-ciruela: #3b2433; --cb-crema: #fbecc8; --cb-oro: #f7c548; --cb-rojo: #9e2f3b;
+  --cb-blanco: #fff8ec; --cb-gris: #8a8290;
+  position: absolute; inset: 0; z-index: 20; pointer-events: none; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font: 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--cb-crema);
+}
+.cb-ui[hidden] { display: none; }
+
+/* HUD de arriba */
+.cb-hud {
+  position: absolute; left: 20px; right: 72px; top: calc(env(safe-area-inset-top, 0px) + 8px);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.cb-fase { align-self: flex-start; min-height: 16px; padding: 3px 8px; background: rgba(26, 18, 32, 0.78); border-radius: 4px; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 1px 0 var(--cb-tinta); }
+.cb-fase:empty { width: 96px; min-height: 16px; padding: 3px 8px; background: transparent; border-bottom: 2px solid #fbecc8; border-radius: 0; }
+.cb-jefe {
+  height: 24px; padding: 4px 6px; background: rgba(26, 18, 32, 0.78); border: 2px solid var(--cb-crema);
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+}
+.cb-jefe svg { width: 100%; height: 100%; display: block; }
+.cb-jefe line { stroke: var(--cb-crema); stroke-width: 1.6; stroke-linecap: square; }
+.cb-jefe line.vacia { stroke-opacity: 0.15; }
+.cb-fila { display: flex; align-items: center; gap: 10px; height: 18px; padding: 4px 6px; background: rgba(26, 18, 32, 0.78); border-radius: 4px; }
+.cb-vida { display: flex; align-items: center; gap: 6px; }
+.cb-corazon { width: 18px; height: 18px; fill: var(--cb-crema); stroke: var(--cb-tinta); stroke-width: 1.5; }
+.cb-corazon .grieta { display: none; stroke: var(--cb-tinta); stroke-width: 2; fill: none; }
+.cb-barra-vida { width: 112px; height: 10px; border: 2px solid var(--cb-crema); background: rgba(26, 18, 32, 0.78); box-sizing: content-box; }
+.cb-relleno-vida { height: 100%; width: calc(var(--vida, 1) * 100%); background: var(--cb-crema); }
+.cb-vida.critica .cb-corazon .grieta { display: block; }
+.cb-vida.critica .cb-relleno-vida { background: repeating-linear-gradient(90deg, var(--cb-crema) 0 4px, transparent 4px 6px); }
+.cb-vida.critica .cb-corazon { animation: cb-latido 1s steps(2, jump-none) infinite; }
+@keyframes cb-latido { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.cb-stamina { display: flex; align-items: center; gap: 3px; }
+.cb-rayo { width: 12px; height: 16px; fill: var(--cb-oro); stroke: var(--cb-tinta); stroke-width: 1.5; margin-right: 2px; }
+.cb-seg { width: 14px; height: 10px; border: 2px solid var(--cb-oro); background: rgba(26, 18, 32, 0.78); box-sizing: content-box; position: relative; overflow: hidden; }
+.cb-seg::after { content: ''; position: absolute; inset: 0; width: calc(var(--llena, 0) * 100%); background: var(--cb-oro); }
+.cb-pips, .cb-cartuchos { display: flex; gap: 3px; margin-left: auto; align-items: center; }
+.cb-pip { width: 7px; height: 14px; border: 2px solid var(--cb-crema); border-radius: 4px 4px 1px 1px; background: linear-gradient(var(--cb-oro) 0 35%, var(--cb-crema) 35%); box-sizing: content-box; }
+.cb-pip.vacio { background: transparent; }
+.cb-pips.recargando .cb-pip.vacio { animation: cb-parpadeo 0.4s steps(2, jump-none) infinite; }
+@keyframes cb-parpadeo { 50% { opacity: 0.35; } }
+
+/* Botón de pausa (lo crea el módulo del combate con la clase cb-pausa): 44 pt, arriba a la derecha, sobre placa */
+.cb-pausa {
+  position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 14px);
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; box-sizing: border-box; border-radius: 8px;
+  background: rgba(26, 18, 32, 0.85); border: 2px solid var(--cb-crema); color: var(--cb-crema); font: 700 18px/1 system-ui, sans-serif;
+  display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+.cb-pausa:empty::before, .cb-pausa:empty::after { content: ''; width: 5px; height: 18px; background: var(--cb-crema); margin: 0 3px; }
+.cb-pausa:active { background: var(--cb-ciruela); transform: translateY(2px); }
+.cb-pausa svg { width: 55%; height: 55%; fill: var(--cb-crema); }
+
+/* Zona derecha: recibe todos los toques y los reparte a los botones (asignación magnética) */
+.cb-zona-der {
+  position: absolute; left: min(207px, 50%); right: 0; top: 60%; bottom: 0;
+  pointer-events: auto; touch-action: none;
+}
+@media (max-height: 760px) { .cb-zona-der { top: 55%; } }
+
+/* Botones */
+.cb-btn {
+  position: absolute; box-sizing: border-box; border-radius: 50%; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(26, 18, 32, 0.82); border: 3px solid var(--cb-crema); color: var(--cb-crema);
+  pointer-events: none; font: inherit; overflow: visible;
+  box-shadow: 0 0 0 2px var(--cb-tinta), inset 0 0 0 2px var(--cb-tinta);
+}
+.cb-btn.pulsado { background: var(--cb-ciruela); transform: translateY(2px); }
+.cb-btn svg { width: 55%; height: 55%; fill: var(--cb-crema); stroke: none; }
+.cb-btn .cb-etiqueta {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px;
+  padding: 1px 5px; border-radius: 3px; background: rgba(26, 18, 32, 0.85); box-shadow: none;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap;
+}
+.cb-btn.sin-etiqueta .cb-etiqueta { display: none; }
+.cb-disparar { width: 84px; height: 84px; right: calc(env(safe-area-inset-right, 0px) + 22px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+.cb-rodar { width: 68px; height: 68px; right: calc(env(safe-area-inset-right, 0px) + 100px); bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+.cb-frasco { width: 56px; height: 56px; right: calc(env(safe-area-inset-right, 0px) + 106px); bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); }
+.cb-frasco .cb-num { font-size: 22px; font-weight: 700; }
+.cb-frasco.agotado { border-style: dashed; }
+/* Sin stamina: gris, sector de reloj y temblor al pulsar */
+.cb-btn.sin-stamina { background: #5d5566; border-color: #e6dfe9; }
+.cb-btn.sin-stamina::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(rgba(26, 18, 32, 0.7) calc(var(--falta, 0) * 360deg), transparent 0);
+}
+.cb-btn.tiembla { animation: cb-tiembla 0.16s steps(4, jump-none) 1; }
+@keyframes cb-tiembla { 0% { translate: -2px 0; } 25% { translate: 2px 0; } 50% { translate: -2px 0; } 75% { translate: 2px 0; } 100% { translate: 0 0; } }
+/* Cartuchos en el borde del botón de disparo */
+.cb-pips-borde { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); display: flex; gap: 4px; }
+.cb-pips-borde .cb-pip { width: 8px; height: 8px; border-color: var(--cb-tinta); border-width: 1px; }
+
+/* Pantalla de caída: velo blanco en 4 escalones (nunca negro) */
+.cb-caida {
+  position: absolute; inset: 0; z-index: 40; pointer-events: auto; touch-action: none;
+  background: #fff8ec; opacity: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+}
+.cb-caida[data-escalon="1"] { opacity: 0.25; }
+.cb-caida[data-escalon="2"] { opacity: 0.5; }
+.cb-caida[data-escalon="3"] { opacity: 0.75; }
+.cb-caida[data-escalon="4"] { opacity: 1; }
+.cb-caida-palabra { font: 700 32px/1.1 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3b2433; text-align: center; padding: 0 24px; visibility: hidden; }
+.cb-caida-icono { width: 64px; height: 64px; image-rendering: pixelated; visibility: hidden; }
+.cb-caida[data-palabra] .cb-caida-palabra, .cb-caida[data-icono] .cb-caida-icono { visibility: visible; }
+
+/* Texto flotante de las líneas de la pelea */
+.cb-flotante {
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 116px); transform: translateX(-50%); max-width: min(360px, 90%);
+  padding: 8px 12px; background: rgba(26, 18, 32, 0.82); border: 2px solid var(--cb-crema); color: var(--cb-crema);
+  font-size: 16px; line-height: 1.3; text-align: center; pointer-events: none; z-index: 30;
+  animation: cb-sube 2.6s steps(8, jump-none) forwards;
+}
+.cb-flotante.letra-perfecta { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0.01em; }
+.cb-flotante.susurro { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 14px; opacity: 0.9; }
+.cb-flotante.se-tuerce { transform: translateX(-50%) rotate(-1.5deg); }
+@keyframes cb-sube { 0% { opacity: 0; margin-top: 8px; } 12% { opacity: 1; margin-top: 0; } 80% { opacity: 1; } 100% { opacity: 0; margin-top: -12px; } }
+
+/* Cuenta de reanudación */
+.cb-cuenta {
+  position: absolute; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center;
+  background: rgba(26, 18, 32, 0.35); pointer-events: auto; touch-action: none;
+  font: 700 96px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--cb-crema); text-shadow: 0 3px 0 var(--cb-tinta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-btn.tiembla, .cb-vida.critica .cb-corazon, .cb-pips.recargando .cb-pip.vacio { animation: none; }
+  .cb-btn.pulsado { transform: none; }
+  .cb-flotante { animation: none; }
+}

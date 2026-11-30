@@ -20,6 +20,17 @@ interface Callbacks {
   onReset(): void;
 }
 
+/** Separa las marcas de la firma ("[conejito]", "[conejito orejas abajo]", "[bufanda]") del texto que se escribe. */
+export function partesFirma(firma: string, falsa: boolean): { conejo: boolean; orejasAbajo: boolean; bufanda: boolean; texto: string } {
+  const conejo = firma.includes('[conejito');
+  return {
+    conejo,
+    orejasAbajo: conejo && (falsa || firma.includes('orejas abajo')),
+    bufanda: firma.includes('[bufanda'),
+    texto: firma.replace(/\[[^\]]*\]/g, '').trim(),
+  };
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   e.className = cls;
@@ -50,6 +61,9 @@ export function createCartasUi(root: HTMLElement, data: GameData, cb: Callbacks)
   const restEl = el('span', 'rest', body);
   const sign = el('div', 'paper-sign', paper);
   const hint = el('div', 'paper-hint', veil, 'toca para continuar');
+  // Hojas que se mueven en la pausa cuando la carta es del bosque o imita tu letra (narrativa-v3, pendiente 13).
+  const leaves = el('div', 'leaves', veil);
+  for (let i = 0; i < 4; i++) el('i', '', leaves);
 
   let timer = 0;
   let full = '';
@@ -82,12 +96,23 @@ export function createCartasUi(root: HTMLElement, data: GameData, cb: Callbacks)
 
   function renderSign(c: Carta): void {
     sign.textContent = '';
-    if (c.firma === '[conejito]') {
-      const rabbit = icon(ICONOS.conejo, 2);
+    const p = partesFirma(c.firma, !!c.falsa);
+    if (p.conejo) {
+      const rabbit = icon(p.orejasAbajo ? ICONOS.conejoOrejasAbajo : ICONOS.conejo, 2);
       rabbit.setAttribute('role', 'img');
       rabbit.setAttribute('aria-label', 'firma: un conejito');
       sign.appendChild(rabbit);
-    } else if (c.firma) sign.textContent = `— ${c.firma}`;
+    }
+    if (p.texto) {
+      // Con el conejito el texto va debajo y sin raya; solo, lleva la raya de las firmas escritas.
+      const linea = el('div', 'paper-sign-text', sign, p.conejo ? p.texto : `— ${p.texto}`);
+      if (p.bufanda) {
+        const b = icon(ICONOS.bufanda, 2);
+        b.setAttribute('role', 'img');
+        b.setAttribute('aria-label', 'firma: una bufanda amarilla');
+        linea.appendChild(b);
+      }
+    }
   }
 
   function open(id: number, instant = false): void {
@@ -98,7 +123,7 @@ export function createCartasUi(root: HTMLElement, data: GameData, cb: Callbacks)
     veil.hidden = false;
     veil.dataset.complete = 'false';
     veil.dataset.card = String(id);
-    veil.className = `card-veil voz-${c.voz}`;
+    veil.className = `card-veil voz-${c.falsa ? 'tu falsa' : c.voz}${c.voz === 'bosque' || c.falsa ? ' hojas' : ''}`;
     headText.textContent = `Carta ${id} de ${ui.total_cards}`;
     dibujarRayas(tally, c.rayas);
     heading.textContent = c.titulo;
@@ -109,6 +134,7 @@ export function createCartasUi(root: HTMLElement, data: GameData, cb: Callbacks)
     renderSign(c);
     sign.hidden = true;
     hint.hidden = true;
+    window.clearTimeout(timer); // un open encima de otro no deja dos escritores corriendo
     openedAt = performance.now();
     paper.focus({ preventScroll: true });
     if (instant) finishTyping();
@@ -180,7 +206,7 @@ export function createCartasUi(root: HTMLElement, data: GameData, cb: Callbacks)
     for (let id = 1; id <= ui.total_cards; id++) {
       const c = data.cartas.find(k => k.id === id);
       if (found.includes(id) && c) {
-        const b = el('button', `slot found voz-${c.voz}`, grid);
+        const b = el('button', `slot found voz-${c.falsa ? 'tu' : c.voz}`, grid);
         b.type = 'button';
         el('b', '', b, String(id));
         el('span', '', b, c.titulo);

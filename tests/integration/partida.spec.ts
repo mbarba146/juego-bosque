@@ -1,81 +1,14 @@
-// Corrida guiada (?manual=1&seed=7): con el joystick del hook, tala, caza, vende y compra la mochila.
+// Corrida guiada (?manual=1&seed=7): con el joystick del hook, tala, vende leña y compra la mochila.
 // También prueba el joystick táctil de verdad, la carta y el guardado.
 import { expect, test, type Page } from '@playwright/test';
-import { IPHONE_11, balance, layout, open, snap, start, wait, type Snap } from './ayuda';
+import { IPHONE_11, corridaLeyendo, open, snap, start, wait, type Corrida, type Snap } from './ayuda';
 
 test.use(IPHONE_11);
 
-interface Resultado {
-  pasos: number;
-  coins: number;
-  bought: string[];
-  carry: string[];
-  stats: { trees: number; animals: number; sales: number };
-  found: number[];
-  x: number;
-  y: number;
-}
+/** Juega con el joystick y lee cada carta que cae, hasta comprar la mochila. */
+const corrida = (page: Page): Promise<Corrida> => corridaLeyendo(page, ['mochila'], r => r.bought.includes('mochila'));
 
-/**
- * Un jugador automático que usa solo el joystick: tala hasta juntar la madera de la mochila, caza, vende
- * y se para en el círculo de la mochila. Corre dentro de la página para no pagar un viaje por paso.
- */
-async function jugarHastaLaMochila(page: Page): Promise<Resultado> {
-  return page.evaluate(({ stand, circle, maxSteps, need, cap }) => {
-    const g = window.game!;
-    type S = { coins: number; carry: string[]; player: { x: number; y: number }; upgrades: { bought: string[] };
-      trees: { x: number; y: number; alive: boolean; zone: number }[];
-      animals: { kind: string; x: number; y: number; alive: boolean; zone: number }[];
-      stats: { trees: number; animals: number; sales: number }; cards: { found: number[]; open: number | null }; mode: string; tick: number };
-    const st = (): S => g.state as S;
-    const nearest = <T extends { x: number; y: number }>(list: T[]): T | undefined => {
-      const p = st().player;
-      return list.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-    };
-    let n = 0;
-    for (; n < maxSteps; n++) {
-      const s = st();
-      if (s.mode === 'card') { g.step(1, true); break; } // una carta pausa el juego: se devuelve el control para leerla
-      if (s.upgrades.bought.includes('mochila')) break;
-      const wood = s.carry.filter(i => i === 'wood').length;
-      const meat = s.carry.length - wood;
-      const room = cap - s.carry.length;
-      let target: { x: number; y: number } | undefined;
-      if (s.coins >= need.coins && wood >= need.wood) target = { x: circle[0], y: circle[1] };
-      else if (meat > 0 && (meat >= 3 || wood >= need.wood || room <= 1)) target = { x: stand[0], y: stand[1] };
-      else if (wood < need.wood && room >= 3) target = nearest(s.trees.filter(t => t.alive && t.zone === 1));
-      else if (room >= 1) target = nearest(s.animals.filter(a => a.alive && a.zone === 1 && a.kind === 'rabbit')) ?? { x: stand[0], y: stand[1] };
-      else target = { x: stand[0], y: stand[1] };
-      const p = s.player;
-      const d = target ? Math.hypot(target.x - p.x, target.y - p.y) : 0;
-      if (target && d > 12) g.joystick((target.x - p.x) / d, (target.y - p.y) / d);
-      else g.joystick(0, 0);
-      g.step(1, false);
-    }
-    g.joystick(0, 0);
-    g.step(1, true);
-    const s = st();
-    return { pasos: n, coins: s.coins, bought: s.upgrades.bought, carry: s.carry, stats: s.stats, found: s.cards.found, x: s.player.x, y: s.player.y };
-  }, { stand: [layout.counter.stand_x, layout.counter.stand_y], circle: layout.upgrade_circles.mochila, maxSteps: 60 * 60 * 6, need: { coins: balance.upgrades[0].coins, wood: balance.upgrades[0].wood }, cap: balance.player.carry_capacity });
-}
-
-/** Juega, y cada vez que cae una carta la lee con toques de verdad, hasta comprar la mochila. */
-async function corrida(page: Page): Promise<Resultado> {
-  let r = await jugarHastaLaMochila(page);
-  for (let ronda = 0; ronda < 12 && !r.bought.includes('mochila'); ronda++) {
-    const veil = page.locator('.card-veil');
-    await expect(veil).toBeVisible();
-    await page.waitForTimeout(500);
-    await veil.click(); // completa el texto
-    await page.waitForTimeout(500);
-    await veil.click(); // cierra
-    await expect(veil).toBeHidden();
-    r = await jugarHastaLaMochila(page);
-  }
-  return r;
-}
-
-test('una corrida guiada tala, caza, vende y compra la mochila', async ({ page }) => {
+test('una corrida guiada tala, vende leña y compra la mochila', async ({ page }) => {
   const errors = await open(page, 'manual=1&seed=7');
   await start(page);
 
@@ -83,9 +16,8 @@ test('una corrida guiada tala, caza, vende y compra la mochila', async ({ page }
 
   expect(r.bought).toContain('mochila');
   expect(r.stats.trees).toBeGreaterThanOrEqual(2);
-  expect(r.stats.animals).toBeGreaterThanOrEqual(1);
+  expect(r.stats.animals).toBe(0); // la Linde no tiene animales: lo primero que se vende es leña
   expect(r.stats.sales).toBeGreaterThanOrEqual(1);
-  expect(r.found.length).toBeGreaterThanOrEqual(1); // la primera carta cae en la 4.ª acción
   expect(errors).toEqual([]);
 });
 
@@ -141,6 +73,8 @@ test('al recoger una carta se pausa el juego: un toque completa el texto y otro 
   await veil.click();
 
   await expect(veil).toBeHidden();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('resume'); // tres puntos antes de seguir
+  await wait(page, 60);
   expect(await page.evaluate(() => window.game!.scene)).toBe('play');
   expect((await snap(page)).cards.found).toEqual([1]);
 });
@@ -159,6 +93,8 @@ test('el diario abre con el botón de cartas, pausa el juego y vuelve', async ({
 
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.locator('.diary')).toBeHidden();
+  expect(await page.evaluate(() => window.game!.scene)).toBe('resume');
+  await wait(page, 60);
   expect(await page.evaluate(() => window.game!.scene)).toBe('play');
 });
 
@@ -169,9 +105,9 @@ test('guarda al salir de la página y ofrece seguir al volver', async ({ page })
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
 
   // El modo manual no guarda (determinismo); este es el modo normal, con el bucle en marcha.
-  const crudo = await page.evaluate(() => localStorage.getItem('bosque.save.v1'));
+  const crudo = await page.evaluate(() => localStorage.getItem('bosque.save.v2'));
   expect(crudo).not.toBeNull();
-  expect(JSON.parse(crudo as string).version).toBe(1);
+  expect(JSON.parse(crudo as string).version).toBe(2);
 
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');

@@ -13,8 +13,8 @@
       "id": 2,
       "zona_minima": 1,
       "voz": "tu",
-      "titulo": "Reglas del leñador",
-      "texto": "hacha en el gancho, no en el suelo.\nel pino grande primero.\ncorta, vende, come.\nlos árboles vuelven. tú no.\ncuenta.",
+      "titulo": "Reglas del hacha",
+      "texto": "hacha en el gancho.\nel pino grande primero.\ncorta, vende, come.\nlos árboles vuelven. tú no.\ncuenta.",
       "firma": "[conejito]",
       "rayas": 19
     },
@@ -23,13 +23,13 @@
       "zona_minima": 1,
       "voz": "bosque",
       "titulo": "Bienvenida",
-      "texto": "Qué bueno que despertaste. Aquí estás bien.\nAnoche cenaste conejo y dormiste junto a la lumbre, con la cobija de lana. Yo cuidé que no se apagara.\nNo hace falta que cuentes nada. Ya comiste, ya dormiste. Descansa. Nosotros nos encargamos del resto.",
+      "texto": "Qué bueno que despertaste. Aquí estás bien.\nNo hace falta que cuentes nada. Descansa.\nNosotros nos encargamos del resto.",
       "firma": "",
       "rayas": 0
     },
     {
       "id": 4,
-      "zona_minima": 1,
+      "zona_minima": 2,
       "voz": "tu",
       "titulo": "Las marcas del poste",
       "texto": "las marcas del poste. las hice yo.\ncuéntalas. cuenta. despacio, de arriba abajo.\nno me vas a creer el número.",
@@ -44,6 +44,97 @@
       "texto": "la de la bufanda amarilla, la que espera en la fila sin pedir nada: le debo algo grande, lo siento en el pecho como una piedra tibia, y no recuerdo qué es.\nmírala bien cuando llegue.\nsigue contando.",
       "firma": "[conejito]",
       "rayas": 16
+    },
+    {
+      "id": 6,
+      "zona_minima": 2,
+      "voz": "tu",
+      "titulo": "Nieve en los hombros",
+      "texto": "aquí nunca nieva. un día al año la gente de la fila llega con nieve en los hombros. ese día pongo una raya en el poste. van catorce. sigue contando.",
+      "firma": "[conejito]",
+      "rayas": 14
+    },
+    {
+      "id": 7,
+      "zona_minima": 3,
+      "voz": "bosque",
+      "titulo": "Para que descanses",
+      "texto": "En el campamento hay quien corte y quien cace por ti. Solo les pagas, y nosotros nos encargamos del resto. Aquí siempre hace buen tiempo, como un regalo. Ya no tienes que ir tan lejos. Descansa, aquí estás bien.",
+      "firma": "tu casa",
+      "rayas": 0
+    },
+    {
+      "id": 8,
+      "zona_minima": 3,
+      "voz": "tu",
+      "titulo": "Dos anotaciones",
+      "texto": "corté el pino grande del campamento. en la mañana había vuelto. en la mañana ya no supe de qué color era la puerta de la casa. corté otro pino. en la mañana había vuelto, y ya no supe cómo seguía la canción que silbo. lo anoto todo. cuenta.",
+      "firma": "[conejito]",
+      "rayas": 11
+    },
+    {
+      "id": 9,
+      "zona_minima": 3,
+      "voz": "tu",
+      "titulo": "Los de la fila",
+      "texto": "los de la fila y el campamento son de Bajo Encino. bajan la vista, piden lo de siempre y pagan con el cambio exacto. nadie me dice mi nombre porque yo se los pedí. si alguien me dice mi nombre voy a querer irme, y si me voy antes vuelve el hambre. callan por eso, y porque les conviene.",
+      "firma": "[conejito]",
+      "rayas": 8
+    },
+    {
+      "id": 10,
+      "zona_minima": 4,
+      "voz": "tu",
+      "falsa": true,
+      "titulo": "No la mires",
+      "texto": "la de la bufanda no es nadie, tiene los ojos verdes y ni siquiera me mira. ya vimos que no hay deuda, lo siento en el pecho como una piedra tibia, y no era nada. deja de mirarla. ya no hace falta contar. descansa.",
+      "firma": "[conejito orejas abajo]",
+      "rayas": 9
+    },
+    {
+      "id": 11,
+      "zona_minima": 4,
+      "voz": "lucia",
+      "titulo": "Para ti",
+      "texto": "Aver si ahora me ves. Ya tengo doce y me sigues apartando el pedazo sin hueso, como cuando tenía siete. Cada día dejo mi moneda y tú, nada. Vine hasta lo hondo con la bufanda puesta, haci que no digas que no me viste. No te puedo decir cómo te digo yo. Yo también lo prometí. Te dejo el conejo de madera. Te lo presto. Me lo regresas tú.",
+      "firma": "Lucía, 12 años [bufanda]",
+      "rayas": 0
+    },
+    {
+      "id": 12,
+      "zona_minima": 4,
+      "voz": "tu",
+      "titulo": "Tres nevadas",
+      "texto": "Van tres nevadas y la bufanda le sigue llegando a las rodillas. Ojos cafés. Se la amarra siempre con dos vueltas y un nudo flojo, y pide las cosas mirando al suelo, en voz baja, dando las gracias dos veces. No sé qué acepté. La escopeta sigue colgada en el encino, donde la dejé el primer día. El árbol ya se la está tragando. Cuenta.",
+      "firma": "[conejito]",
+      "rayas": 3
+    },
+    {
+      "id": 13,
+      "zona_minima": 5,
+      "voz": "bosque",
+      "titulo": "Quédate",
+      "texto": "Ya comiste, aquí estás bien. Te hacemos una casa, con la puerta azul, como la otra. Te la guardamos chiquita. Con cobija de lana y una ventana al este, para el sol de la mañana. Lucia puede venir cuando quiera, siempre hay lugar. Eso que colgaste en el encino no es de aquí. Déjalo colgado. Aquí no te hace falta. Nosotros también tuvimos invierno. Quédate.",
+      "firma": "",
+      "rayas": 0
+    },
+    {
+      "id": 14,
+      "zona_minima": 5,
+      "voz": "tu",
+      "titulo": "Lo que firmé",
+      "texto": "Este es el trato. El bosque da carne y leña para todos, y se paga con lo que me acuerdo. Lucía y Bajo Encino comen. Se acaba el día que ella ya no necesite que le dé de comer. El bosque no me va a avisar. Voy a tener que saberlo yo. La primera carta, la del día que entré, la dejé en la mesa donde cenamos. Ahí dice a qué salgo. Para llamarlo: lumbre y cena.",
+      "firma": "[conejito]",
+      "rayas": 1
+    },
+    {
+      "id": 15,
+      "zona_minima": 6,
+      "voz": "tu",
+      "titulo": "La víspera",
+      "texto": "Si lees esto, olvidaste, y está bien. Para eso es. Esta noche en Bajo Encino hay nieve en los techos y la olla lleva tres días vacía. Mañana salgo con la escopeta y sé que no hay qué cazar. Dejé la casa limpia, con la puerta azul recién pintada, leña partida junto a la entrada y la cobija doblada en la cama. Lucía duerme con la bufanda puesta y te va a esperar. Te escribo con la mejor letra que tengo. Cruza la niebla. Ya puedes.",
+      "firma": "[conejito] de mí, para mí",
+      "rayas": 0
     }
   ]
 }

@@ -2,7 +2,7 @@
 // el suelo y los textos nítidos. `Create.GenerateTexture` ya no existe en Phaser 4: se usa createCanvas.
 import * as Phaser from 'phaser';
 import { makeRng } from '../game/rules';
-import { PAL, PAL_BRUMA, hexNum } from './paleta';
+import { PAL, PAL_ZONA, hexNum } from './paleta';
 import { allSprites } from './sprites';
 
 function rgb(hex: string): [number, number, number] {
@@ -64,8 +64,16 @@ function addBuyCircle(scene: Phaser.Scene): void {
   tex.refresh();
 }
 
-/** Suelo del mundo (tiles de 16 px con motas, camino y plaza). Bruma por encima del linde de la zona 2. */
-function addGround(scene: Phaser.Scene, worldW: number, worldH: number, zone2Bottom: number, pathX: number): void {
+export interface ZoneBand { zone: number; yMin: number; yMax: number }
+
+/** Matriz de ordenamiento 4×4 para mezclar dos paletas en el borde de una zona (escalones, sin degradado). */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/**
+ * Suelo del mundo: tiles de 16 px con motas, camino y plaza. Cada zona usa su paleta (arte-v2 §1.2) y en la frontera
+ * las dos paletas se mezclan en escalones a lo largo de `blendPx` píxeles.
+ */
+function addGround(scene: Phaser.Scene, worldW: number, worldH: number, bands: ZoneBand[], pathX: number, pathHalf: number, plazaY: number, blendPx: number): void {
   const tex = scene.textures.createCanvas('suelo', worldW, worldH);
   if (!tex) return;
   const ctx = tex.getContext();
@@ -76,15 +84,30 @@ function addGround(scene: Phaser.Scene, worldW: number, worldH: number, zone2Bot
     const i = (y * worldW + x) * 4;
     img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
   };
-  const base = (y: number, x: number, k: 'v' | 'u') => {
-    const bruma = y < zone2Bottom - 16 || (y < zone2Bottom && (x + y) % 2 === 0);
-    return (bruma ? PAL_BRUMA : PAL)[k];
+  const zoneOf = (y: number): number => bands.find(b => y >= b.yMin && y < b.yMax)?.zone ?? 1;
+  const bounds = bands.map(b => b.yMin).filter(y => y > 0 && y < worldH - 100);
+  /** Paleta de un píxel: la de su zona, o la de la vecina si está dentro de la franja de mezcla y el patrón lo pide. */
+  const palAt = (x: number, y: number): Record<string, string> => {
+    const z = zoneOf(y);
+    for (const bnd of bounds) {
+      const d = Math.abs(y - bnd);
+      if (d < blendPx / 2) {
+        const below = y >= bnd; // por debajo de la frontera está la zona de más abajo (más cálida)
+        const other = zoneOf(below ? bnd - 1 : bnd);
+        const mine = zoneOf(y);
+        if (other === mine) break;
+        const share = 0.5 * (1 - d / (blendPx / 2)); // en la frontera, 50 / 50
+        if (BAYER[(y & 3) * 4 + (x & 3)] / 16 < share) return PAL_ZONA[other];
+      }
+    }
+    return PAL_ZONA[z];
   };
+  const top = bands[0] ? Math.min(...bands.map(b => b.yMin)) : 0;
   for (let y = 0; y < worldH; y++) {
     for (let x = 0; x < worldW; x++) {
-      const onPath = x >= pathX - 12 && x < pathX + 12 && y > 400 && y < 1100;
-      const plaza = y >= 1092 && x >= 24 && x < worldW - 24 && !(y < 1100 && (x * 7 + y * 3) % 5 > 2);
-      put(x, y, base(y, x, onPath || plaza ? 'u' : 'v'));
+      const onPath = x >= pathX - pathHalf && x < pathX + pathHalf && y > top && y < plazaY;
+      const plaza = y >= plazaY && x >= 24 && x < worldW - 24 && !(y < plazaY + 8 && (x * 7 + y * 3) % 5 > 2);
+      put(x, y, palAt(x, y)[onPath || plaza ? 'u' : 'v']);
     }
   }
   // Motas sueltas, 2 o 3 por tile.
@@ -94,14 +117,15 @@ function addGround(scene: Phaser.Scene, worldW: number, worldH: number, zone2Bot
       for (let i = 0; i < n; i++) {
         const x = tx * 16 + Math.floor(rng() * 16), y = ty * 16 + Math.floor(rng() * 16);
         const k = rng() < 0.6 ? 'l' : 'u';
-        if (y < worldH) put(x, y, (y < zone2Bottom ? PAL_BRUMA : PAL)[k]);
+        if (y < worldH) put(x, y, palAt(x, y)[k]);
       }
     }
   }
   // Guijarros en el camino.
-  for (let i = 0; i < 60; i++) {
-    const x = pathX - 12 + Math.floor(rng() * 24), y = 420 + Math.floor(rng() * 660);
-    put(x, y, (y < zone2Bottom ? PAL_BRUMA : PAL)[rng() < 0.5 ? 'r' : 'i']);
+  const pathLen = plazaY - top - 40;
+  for (let i = 0; i < Math.round(pathLen / 11); i++) {
+    const x = pathX - pathHalf + Math.floor(rng() * pathHalf * 2), y = top + 20 + Math.floor(rng() * pathLen);
+    put(x, y, palAt(x, y)[rng() < 0.5 ? 'r' : 'i']);
   }
   ctx.putImageData(img, 0, 0);
   tex.refresh();
@@ -154,9 +178,12 @@ function addPixel(scene: Phaser.Scene): void {
   tex.refresh();
 }
 
-export function buildTextures(scene: Phaser.Scene, worldW: number, worldH: number, zone2Bottom: number, pathX: number): void {
+export function buildTextures(
+  scene: Phaser.Scene, worldW: number, worldH: number, bands: ZoneBand[],
+  path: { x: number; half: number }, plazaY: number, blendPx: number,
+): void {
   for (const s of allSprites()) addSheet(scene, s.key, s.frames, s.pal);
   addBuyCircle(scene);
-  addGround(scene, worldW, worldH, zone2Bottom, pathX);
+  addGround(scene, worldW, worldH, bands, path.x, path.half, plazaY, blendPx);
   addPixel(scene);
 }

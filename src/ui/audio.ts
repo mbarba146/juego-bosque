@@ -68,6 +68,18 @@ export class Sonido {
         case 'coins': this.tone(1320, 0.08, 'triangle', 0.25); break;
         case 'buy': [523, 659, 784].forEach((f, i) => this.tone(f, 0.14, 'square', 0.22, i * 0.1)); break;
         case 'card_open': this.tone(220, 0.35, 'sine', 0.3); this.tone(261, 0.35, 'sine', 0.2, 0.05); this.tone(311, 0.5, 'sine', 0.2, 0.1); break;
+        case 'tip': this.tone(1568, 0.06, 'triangle', 0.2); this.tone(2093, 0.1, 'triangle', 0.2, 0.06); break;
+        case 'combo': this.tone(660 + Math.min(e.n, 8) * 70, 0.07, 'square', 0.14); break;
+        case 'combo_break': this.tone(300, 0.12, 'sawtooth', 0.12, 0, 150); break;
+        case 'rush_warning': [440, 440].forEach((f, i) => this.tone(f, 0.12, 'square', 0.2, i * 0.18)); break;
+        case 'rush_start': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.1, 'square', 0.22, i * 0.07)); break;
+        case 'rush_end': this.tone(784, 0.15, 'sine', 0.25); this.tone(523, 0.3, 'sine', 0.25, 0.15); break;
+        case 'angry': this.tone(200, 0.15, 'sawtooth', 0.15, 0, 120); break;
+        case 'patience_critical': this.tone(880, 0.05, 'square', 0.1); break;
+        case 'zone_open': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.25, i * 0.22)); break;
+        case 'hire': [523, 784].forEach((f, i) => this.tone(f, 0.12, 'square', 0.2, i * 0.1)); break;
+        case 'stun': this.tone(180, 0.2, 'sawtooth', 0.22, 0, 90); break;
+        case 'arena_open': [330, 392, 494].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.25, i * 0.2)); break;
         default: break;
       }
     }

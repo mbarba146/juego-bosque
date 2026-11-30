@@ -1,5 +1,6 @@
 // Arte: las matrices de sprites están bien formadas (src/render/sprites.ts, design/arte.md §3).
 import { describe, expect, it } from 'vitest';
+import { PAL_ARENA } from '../../src/render/arena/paleta_arena';
 import { PAL, PAL_BRUMA } from '../../src/render/paleta';
 import { allSprites } from '../../src/render/sprites';
 
@@ -41,9 +42,15 @@ describe('sprites', () => {
   });
 
   it('el árbol mide 32×48 y el protagonista 16×20 como pide el arte', () => {
-    const tree = sprites.find(s => s.key === 'arbol_pino')!;
+    const tree = sprites.find(s => s.key === 'arbol_pino_z1')!;
     const prota = sprites.find(s => s.key === 'prota')!;
     expect([tree.frames[0][0].length, tree.frames[0].length]).toEqual([32, 48]);
     expect([prota.frames[0][0].length, prota.frames[0].length]).toEqual([16, 20]);
+  });
+
+  it('toda clave que está en la paleta del mundo y en la de la arena tiene el mismo color', () => {
+    const comunes = Object.keys(PAL).filter(k => k in PAL_ARENA);
+    expect(comunes.length).toBeGreaterThan(0);
+    for (const k of comunes) expect(PAL_ARENA[k].toLowerCase(), `clave ${k}`).toBe(PAL[k].toLowerCase());
   });
 });

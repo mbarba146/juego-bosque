@@ -5,19 +5,26 @@ import balance from '../data/balance.json';
 import cartasJson from '../data/cartas.json';
 import config from '../data/config.json';
 import layout from '../data/mundo_layout.json';
-import { closeCard } from './game/cartas';
+import { cruzaPortal, iniciarFinal, reanudarAlCargar } from './game/arena';
+import { beginResume, closeCard, idCartaFinal } from './game/cartas';
 import { newState } from './game/estado';
 import { MAX_SAVE_CHARS, SAVE_BACKUP_KEY, SAVE_KEY, deserialize, serialize } from './game/guardado';
 import { STEP } from './game/rules';
+import { skipCelebration } from './game/zonas';
 import { step } from './game/step';
 import type { Balance, Carta, GameData, GameEvent, Input, Layout, State } from './game/tipos';
 import { clock, install, manual, params, seedFrom } from './hook';
+import { crearBucleArena, mostrarTexto, type BucleArena } from './arena/bucle';
+import { textos } from './game/narrativa/textos';
+import { crearLetrero } from './arena/letrero';
+import { crearCapaFinal } from './render/final';
 import { MundoScene, type RenderBridge } from './render/escena';
 import { Sonido } from './ui/audio';
 import { createCartasUi } from './ui/carta';
 import { createHud } from './ui/hud';
 import { createInicio } from './ui/inicio';
 import { createJoystick } from './ui/joystick';
+import { createPausa } from './ui/pausa';
 
 // ---- Datos: todo valor de juego viene de data/*.json ---------------------------------------
 const data: GameData = {
@@ -29,10 +36,12 @@ const data: GameData = {
 const app = document.querySelector<HTMLElement>('#app')!;
 const world = document.querySelector<HTMLElement>('#world')!;
 
-// ---- Guardado (clave bosque.save.v1, ux.md §5) ----------------------------------------------
+// ---- Guardado (clave bosque.save.v2, ux.md §5) ----------------------------------------------
 let resetting = false;
+// Las pruebas guiadas (?manual=1) son deterministas y no guardan; con ?persist=1 sí cargan y guardan (pruebas del guardado).
+const persist = !manual || params.get('persist') === '1';
 function loadSave(): State | null {
-  if (manual) return null; // las pruebas guiadas son deterministas: ni cargan ni guardan
+  if (!persist) return null; // las pruebas guiadas son deterministas: ni cargan ni guardan
   try {
     // ?reset=1 es una ayuda de desarrollo: en un build publicado no existe, para que un enlace
     // no pueda borrarle la partida a nadie. El borrado del jugador es el del diario (onReset).
@@ -53,13 +62,15 @@ function loadSave(): State | null {
 
 const saved = loadSave();
 let state: State = saved ?? newState(data, seedFrom(config.seed));
+// Cerró el juego a media escena final: se repite desde el principio de la escena.
+reanudarAlCargar(state);
 let lastSavedTick = state.tick;
 let lastSaveAt = -1e9;
 let persistAsked = false;
 let saveFailed = false;
 
 function save(): void {
-  if (manual || resetting) return;
+  if (!persist || resetting) return;
   try {
     localStorage.setItem(SAVE_KEY, serialize(state));
     lastSavedTick = state.tick;
@@ -81,6 +92,10 @@ const joy = createJoystick(app);
 const keys = new Set<string>();
 const hookJoy: Input = { dx: 0, dy: 0 };
 const taps = new Set<string>();
+// La pelea y el letrero del portón se crean cuando existe el juego de Phaser (más abajo).
+let bucle: BucleArena | null = null;
+let letrero: ReturnType<typeof crearLetrero> | null = null;
+let capaFinal: ReturnType<typeof crearCapaFinal> | null = null;
 
 function currentInput(): Input {
   if (joy.input.dx || joy.input.dy) return joy.input;
@@ -97,18 +112,26 @@ addEventListener('pointerup', unlock);
 
 // ---- Interfaz --------------------------------------------------------------------------------------
 let viewZoom = 1;
-const hud = createHud(app, data.layout.ui.total_cards, openDiary, toggleMute);
+const hud = createHud(app, data, {
+  onDiary: openDiary,
+  onPause: openPause,
+  onSkip() { skipCelebration(state, data); },
+});
 hud.setMuted(state.settings.muted);
+queueMicrotask(() => pausaMenu.setMuted(state.settings.muted));
 
 const cartas = createCartasUi(app, data, {
   onCardClosed() {
-    closeCard(state);
+    const cerrada = state.cards.open;
+    closeCard(state, data);
+    if (cerrada !== null && cerrada === idCartaFinal(data)) iniciarFinal(state); // la carta que entrega el jefe abre el final
     joy.release(); // el joystick arranca suelto después de leer
     save();
   },
   onDiaryClosed() {
-    state.mode = 'play';
     joy.release();
+    if (fromPause) { fromPause = false; state.mode = 'pause'; pausaMenu.open(); return; }
+    beginResume(state, data);
   },
   onReset() {
     try { const t = localStorage.getItem(SAVE_KEY); if (t) localStorage.setItem(SAVE_BACKUP_KEY, t); localStorage.removeItem(SAVE_KEY); } catch { /* sin almacenamiento */ }
@@ -117,17 +140,39 @@ const cartas = createCartasUi(app, data, {
   },
 });
 
-function openDiary(): void {
+let fromPause = false;
+function openPause(): void {
   if (screen !== 'play' || state.mode !== 'play') return;
+  state.mode = 'pause';
+  joy.release();
+  pausaMenu.open();
+  hud.update(state, data); // el cartel PAUSA sale en el mismo cuadro (petición del remate visual)
+}
+
+function openDiary(): void {
+  if (screen !== 'play' || (state.mode !== 'play' && state.mode !== 'pause')) return;
+  if (state.mode === 'pause') { fromPause = true; pausaMenu.close(); }
   state.mode = 'diary';
   joy.release();
   cartas.openDiary(state.cards.found);
 }
 
+const pausaMenu = createPausa(app, data.layout.ui.reset_hold_s, {
+  onResume() { pausaMenu.close(); joy.release(); beginResume(state, data); save(); },
+  onMute: () => toggleMute(),
+  onDiary: () => openDiary(),
+  onReset() {
+    try { const t = localStorage.getItem(SAVE_KEY); if (t) localStorage.setItem(SAVE_BACKUP_KEY, t); localStorage.removeItem(SAVE_KEY); } catch { /* sin almacenamiento */ }
+    resetting = true;
+    location.reload();
+  },
+});
+
 function toggleMute(): void {
   state.settings.muted = !state.settings.muted;
   sound.setMuted(state.settings.muted);
   hud.setMuted(state.settings.muted);
+  pausaMenu.setMuted(state.settings.muted);
   save();
 }
 
@@ -136,17 +181,27 @@ function startPlay(): void {
   inicio.hide();
   sound.start();
   screen = 'play';
-  if (state.mode === 'card' && state.cards.open !== null) cartas.open(state.cards.open); // carta pendiente al reanudar
+  openPendingCard();
 }
-if (screen === 'play') inicio.hide();
+/** Carta pendiente al reanudar: abre su vista (también con ?scene=play, que se salta el título). */
+function openPendingCard(): void {
+  if (state.mode === 'card' && state.cards.open !== null) cartas.open(state.cards.open);
+}
+if (screen === 'play') { inicio.hide(); openPendingCard(); }
 
 // Salir de la página: guardar, soltar el joystick y pedir un toque para seguir (ux.md §5.2).
-const pausa = createInicio(app, true, () => { screen = 'play'; sound.start(); });
+const pausa = createInicio(app, true, () => {
+  screen = 'play';
+  sound.start();
+  if (state.mode === 'arena') bucle?.reanudarConCuenta(); // la pelea sigue tras su propia cuenta
+  else if (state.mode === 'play') beginResume(state, data); // la cuenta de reanudar también al volver de otra app (ux-v2 §1.4)
+});
 pausa.hide();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     save();
     joy.release();
+    bucle?.pausarPorSalida(); // dentro de la pelea todo se pausa
     if (screen === 'play') { screen = 'paused'; pausa.show('Toca para seguir'); }
   }
 });
@@ -154,7 +209,10 @@ addEventListener('pagehide', save);
 
 addEventListener('keydown', e => {
   if (e.code === 'Enter' || e.code === 'Space') { if (screen === 'title') startPlay(); }
-  if (!e.repeat) keys.add(e.code);
+  if (!e.repeat) {
+    keys.add(e.code);
+    if (bucle?.activa() && (e.code === 'KeyQ' || e.code.startsWith('Shift'))) taps.add(e.code); // rodar y frasco: un toque
+  }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   sound.start();
 });
@@ -175,8 +233,23 @@ function onEvents(events: GameEvent[]): void {
       joy.release();
       cartas.open(e.id);
       save(); // lo más valioso: una carta nunca se pierde
-    } else if (e.t === 'buy') save();
+    } else if (e.t === 'buy' || e.t === 'final_inicio') {
+      save();
+      // La cabaña recién comprada dice su línea (con la partida terminada, nada).
+      if (e.t === 'buy' && e.id === 'cabana' && !state.arena.terminado) {
+        mostrarTexto(app, textos().puerta.cabana.linea_al_comprar, data.layout.ui.wake_text_s);
+      }
+    }
+    else if (e.t === 'final_fin') alTerminarFinal();
   }
+}
+
+/** Tras los créditos: guardar la partida terminada y volver al título. Al volver a entrar se camina por el mundo final. */
+function alTerminarFinal(): void {
+  save();
+  joy.release();
+  screen = 'title';
+  inicio.show('Toca para seguir');
 }
 
 // ---- Bucle: paso fijo, el tiempo de cuadro se limita --------------------------------------------
@@ -187,6 +260,9 @@ function advance(dt: number): void {
   acc += dt;
   while (acc >= STEP) { step(state, currentInput(), data, STEP); acc -= STEP; }
   hud.update(state, data);
+  letrero?.update(state);
+  capaFinal?.update(state);
+  if (cruzaPortal(state, data)) bucle?.entrar();
   const nowS = clock.now();
   if (state.tick !== lastSavedTick && nowS - lastSaveAt > data.layout.ui.save_interval_s) save();
 }
@@ -203,6 +279,7 @@ const m = viewMetrics();
 viewZoom = m.zoom;
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mundoListo: MundoScene | null = null;
 const bridge: RenderBridge = {
   data,
   state: () => state,
@@ -213,7 +290,10 @@ const bridge: RenderBridge = {
   onEvents,
   hudPop: kind => hud.pop(kind),
   ready(scene) {
-    if (manual) scene.game.loop.sleep(); // en modo manual solo step() mueve el juego
+    mundoListo = scene;
+    // En modo manual el bucle de Phaser duerme (loop.sleep() detiene el requestAnimationFrame y ni salir ni volver a la
+    // página lo despierta: pause/resume solo ajustan el reloj); solo step() mueve el juego. Lo comprueba arena_tiempo_real.spec.ts.
+    if (manual) scene.game.loop.sleep();
     install({
       get scene() { return screen === 'title' ? 'title' : state.mode; },
       get state() { return state; },
@@ -222,13 +302,25 @@ const bridge: RenderBridge = {
       joystick(dx, dy) { hookJoy.dx = dx; hookJoy.dy = dy; },
       step(n = 1, draw = true) {
         if (screen === 'title' && (taps.has('Enter') || taps.has('Space'))) startPlay();
+        if (bucle?.activa()) { // dentro de la pelea: n pasos de combate (rodar y frasco valen un solo paso)
+          bucle.paso(n);
+          taps.clear();
+          if (draw) game.step(performance.now(), 1000 / 60);
+          return;
+        }
         for (let i = 0; i < n; i++) {
           if (screen === 'play' && !landscape.matches) step(state, currentInput(), data, STEP);
+          if (cruzaPortal(state, data) && bucle?.entrar()) { taps.clear(); if (draw) game.step(performance.now(), 1000 / 60); return; }
         }
         taps.clear();
         hud.update(state, data);
+        letrero?.update(state);
+        capaFinal?.update(state);
         if (draw) scene.drawNow();
       },
+      get combate() { return bucle?.combate() ?? null; },
+      // Ayuda de pruebas: solo existe en desarrollo y en el build de un solo archivo, nunca en dist/ (decisión 12).
+      ...(import.meta.env.DEV || import.meta.env.MODE === 'single' ? { __vencerJefe() { bucle?.vencer(); } } : {}),
     });
   },
 };
@@ -249,6 +341,26 @@ const game = new Phaser.Game({
   fps: { target: 60 },
   scene: new MundoScene(bridge),
 });
+
+bucle = crearBucleArena({
+  game, app, data,
+  estado: () => state,
+  leerMovimiento: () => currentInput(),
+  leerTeclas() {
+    const k = (...c: string[]): boolean => { const on = c.some(x => taps.has(x)); for (const x of c) taps.delete(x); return on; };
+    return { rodar: k('ShiftLeft', 'ShiftRight'), frasco: k('KeyQ'), disparar: keys.has('Space') || taps.has('Space') };
+  },
+  joystick: joy,
+  manual,
+  bloqueado: () => landscape.matches || screen !== 'play',
+  silenciado: () => state.settings.muted,
+  guardar: save,
+});
+capaFinal = crearCapaFinal(app, data);
+letrero = crearLetrero(app, data, () => {
+  const v = mundoListo?.cameras.main.worldView;
+  return v ? { x: v.x, y: v.y, w: v.width, h: v.height } : null;
+}, () => game.canvas?.getBoundingClientRect() ?? null);
 
 addEventListener('resize', () => {
   const v = viewMetrics();

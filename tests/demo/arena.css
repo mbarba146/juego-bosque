@@ -1,0 +1,9 @@
+html, body { margin: 0; height: 100%; background: #1a1220; overflow: hidden; touch-action: none; }
+#mundo { position: absolute; inset: 0; }
+#app { position: absolute; inset: 0; pointer-events: none; }
+#app > * { pointer-events: auto; }
+.joy-zone { position: absolute; z-index: 3; left: 24px; right: calc(100% - 207px); top: 60%; bottom: 0; touch-action: none; }
+.joy-base { position: absolute; z-index: 4; left: 0; top: 0; width: 112px; height: 112px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(251, 236, 200, 0.5); background: rgba(59, 36, 51, 0.35); opacity: 0; pointer-events: none; }
+.joy-base.on { opacity: 1; }
+.joy-knob { position: absolute; left: 32px; top: 32px; width: 48px; height: 48px; box-sizing: border-box; border-radius: 50%; background: #fbecc8; border: 3px solid #1a1220; opacity: 0.7; }
+.joy-ghost { display: none; }

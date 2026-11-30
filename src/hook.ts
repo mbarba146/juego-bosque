@@ -28,6 +28,10 @@ export interface GameHook {
   step(n?: number, draw?: boolean): void;
   /** The core loop's log: the loop() steps (act, result, reward). A check empties it after each step. */
   readonly events?: unknown[];
+  /** El estado del combate dentro de la arena (null fuera de ella). Con la arena activa, step(n) avanza n pasos de combate. */
+  readonly combate?: unknown;
+  /** Solo en desarrollo y en el build de un solo archivo: gana la pelea de inmediato. Nunca existe en dist/. */
+  __vencerJefe?(): void;
 }
 
 /** A clock in seconds. */
@@ -57,9 +61,11 @@ export function seedFrom(fallback: number): number {
   return Number(params.get('seed')) || fallback;
 }
 
-/** An AudioContext a check injected, else a new one. */
+let compartido: AudioContext | null = null;
+
+/** An AudioContext a check injected, else the game's single one (created on first use, from a gesture). */
 export function audioContext(): AudioContext {
-  return window.GAME_AUDIO ?? new AudioContext();
+  return window.GAME_AUDIO ?? (compartido ??= new AudioContext());
 }
 
 /** Puts the hook on window.game. */

@@ -1,5 +1,5 @@
-// Flecha guía del onboarding: talar, cazar, vender, primera mejora; después solo si el jugador se atora
-// (design/ux.md §3). Devuelve a dónde apuntar, o null si no hace falta flecha.
+// Flecha guía del onboarding: talar, vender, primera mejora, el primer conejo al abrir el Claro; después solo si el jugador
+// se atora (design/ux.md §3, ux-v2 §6.2: sin carne en la Linde, la primera venta es de leña). Devuelve a dónde apuntar o null.
 import { dist } from './estado';
 import { circlePos, visibleUpgrades } from './mejoras';
 import type { GameData, State } from './tipos';
@@ -30,27 +30,28 @@ function firstUpgradeTarget(state: State, data: GameData): GuideTarget | null {
 export function guideTarget(state: State, data: GameData): GuideTarget | null {
   if (state.mode !== 'play') return null;
   const s = state.stats;
-  const hasMeat = state.carry.some(i => i !== 'wood');
   const counter = { x: data.layout.counter.stand_x, y: data.layout.counter.stand_y, kind: 'counter' as const };
-
-  if (s.trees === 0) {
+  const treeNear = (): GuideTarget | null => {
     const t = nearest(state, state.trees.filter(e => e.alive && e.zone === 1));
     return t ? { x: t.x, y: t.y, kind: 'tree' } : null;
-  }
-  if (s.animals === 0) {
-    const a = nearest(state, state.animals.filter(e => e.alive && e.kind === 'rabbit' && e.zone === 1));
-    return a ? { x: a.x, y: a.y, kind: 'animal' } : null;
-  }
+  };
+
+  if (s.trees === 0) return treeNear();
   if (s.sales === 0) return counter;
   if (state.upgrades.bought.length === 0) return firstUpgradeTarget(state, data);
+  // Al abrir el Claro, el primer conejo (el paso del conejo se mudó a la zona 2).
+  if (state.world.deepest >= 2 && s.animals === 0) {
+    const a = nearest(state, state.animals.filter(e => e.alive && e.kind === 'rabbit' && e.zone === 2));
+    if (a) return { x: a.x, y: a.y, kind: 'animal' };
+  }
 
-  // Después del minuto, solo si lleva un rato sin progresar.
+  // Después, solo si lleva un rato sin progresar.
   if (state.idleT < data.layout.guide.idle_s) return null;
-  if (hasMeat) return counter;
-  if (state.coins > 0 || state.carry.includes('wood')) {
+  if (state.carry.length > 0) return counter;
+  if (state.coins > 0) {
     const up = firstUpgradeTarget(state, data);
     if (up) return up;
   }
-  const t = nearest(state, state.trees.filter(e => e.alive && e.zone === 1));
-  return t ? { x: t.x, y: t.y, kind: 'tree' } : null;
+  const t = nearest(state, state.trees.filter(e => e.alive && e.zone === Math.min(state.world.deepest, 2)));
+  return t ? { x: t.x, y: t.y, kind: 'tree' } : treeNear();
 }

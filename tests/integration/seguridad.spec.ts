@@ -5,7 +5,7 @@ import { IPHONE_11, build, open, snap } from './ayuda';
 
 test.use(IPHONE_11);
 
-const SAVE = 'bosque.save.v1';
+const SAVE = 'bosque.save.v2';
 const BACKUP = 'bosque.save.backup';
 
 /** Juega un instante con el bucle real y deja una partida guardada con 42 monedas. */

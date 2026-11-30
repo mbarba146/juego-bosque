@@ -2,9 +2,10 @@
 // arrancar y jugarse con ella sin una sola violación. Sirve dist/ con `vite preview` dentro de la
 // prueba (se cierra al terminar) porque la política 'self' no aplica igual a una página file://.
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { preview, type PreviewServer } from 'vite';
 import { IPHONE_11 } from './ayuda';
+import { cargarGuardado, conEntradaPagada } from './preparados';
 
 test.use(IPHONE_11);
 
@@ -78,7 +79,7 @@ test('con la CSP el juego arranca y se juega 5 segundos sin violaciones', async 
   expect(after.y).toBeLessThan(before.y - 20); // y el jugador caminó
   // El guardado también funciona bajo la política.
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
-  expect(await page.evaluate(() => localStorage.getItem('bosque.save.v1'))).not.toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('bosque.save.v2'))).not.toBeNull();
 
   expect(await violations()).toEqual([]);
   expect(errors).toEqual([]);
@@ -105,4 +106,33 @@ test('la CSP bloquea de verdad eval y los scripts en línea (y el detector de vi
   expect(result).toEqual({ evalBlocked: true, inlineRan: false });
   await expect.poll(async () => (await violations()).length).toBeGreaterThanOrEqual(2);
   expect((await violations()).every(v => v.directive.startsWith('script-src'))).toBe(true);
+});
+
+test('la ayuda de pruebas para vencer al jefe no está en el build publicado y sí en el de un solo archivo', () => {
+  const nombre = '__vencerJefe';
+  const js = readdirSync('dist/assets').filter(f => f.endsWith('.js'));
+  expect(js.length).toBeGreaterThan(0);
+  for (const f of js) expect(readFileSync(`dist/assets/${f}`, 'utf8'), f).not.toContain(nombre);
+  expect(readFileSync('dist-single/index.html', 'utf8')).toContain(nombre);
+});
+
+test('con la CSP se entra a la arena, se pelea y se sale sin violaciones', async ({ page }) => {
+  await cargarGuardado(page, conEntradaPagada());
+  const { violations, errors } = await abrir(page, '?seed=7&scene=play');
+  // El portón se cruza caminando (el guardado ya trae la entrada pagada): se coloca al jugador al pie de la puerta.
+  await page.evaluate(() => { const s = window.game!.state as { player: { x: number; y: number } }; s.player.x = 180; s.player.y = 640; });
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(() => page.evaluate(() => window.game!.scene), { timeout: 15000 }).toBe('arena');
+  await page.keyboard.up('ArrowUp');
+  await expect(page.locator('.cb-ui')).toBeVisible();
+  await page.keyboard.down('Space'); // dispara un rato con el teclado
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('Space');
+  expect(await page.evaluate(() => (window.game!.combate as { jefe: { estado: string } }).jefe.estado)).not.toBe('SENTADO');
+  // Un guardado a media pelea se lee de vuelta con la entrada pagada.
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  const guardado = await page.evaluate(() => localStorage.getItem('bosque.save.v2'));
+  expect(guardado).not.toBeNull();
+  expect(await violations()).toEqual([]);
+  expect(errors).toEqual([]);
 });

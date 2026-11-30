@@ -13,6 +13,8 @@ export interface Joystick {
   readonly input: Input;
   /** Suelta el joystick (al abrir una carta o pausar). */
   release(): void;
+  /** En la arena el joystick solo vive en la mitad izquierda (el pulgar derecho es de los botones). */
+  limitarIzquierda(on: boolean): void;
 }
 
 export function createJoystick(root: HTMLElement): Joystick {
@@ -30,6 +32,7 @@ export function createJoystick(root: HTMLElement): Joystick {
   const input: Input = { dx: 0, dy: 0 };
   let id: number | null = null;
   let bx = 0, by = 0;
+  let izquierda = false;
 
   const show = (v: boolean): void => { base.classList.toggle('on', v); };
 
@@ -64,7 +67,8 @@ export function createJoystick(root: HTMLElement): Joystick {
     e.preventDefault();
     id = e.pointerId;
     const r = root.getBoundingClientRect();
-    bx = Math.min(r.right - MARGEN - RADIO, Math.max(r.left + MARGEN + RADIO, e.clientX));
+    const lim = izquierda ? zone.getBoundingClientRect() : r;
+    bx = Math.min(lim.right - MARGEN - RADIO, Math.max(r.left + MARGEN + RADIO, e.clientX));
     by = Math.min(r.bottom - 8 - RADIO, e.clientY);
     try { zone.setPointerCapture(e.pointerId); } catch { /* el puntero ya no existe */ }
     show(true);
@@ -78,5 +82,11 @@ export function createJoystick(root: HTMLElement): Joystick {
   addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 
-  return { input, release };
+  const limitarIzquierda = (on: boolean): void => {
+    izquierda = on;
+    zone.classList.toggle('joy-izquierda', on);
+    release();
+  };
+
+  return { input, release, limitarIzquierda };
 }

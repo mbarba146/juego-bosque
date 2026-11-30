@@ -6,7 +6,13 @@ import {
 import layoutJson from '../../data/mundo_layout.json';
 import { poleMarks, poleSize } from '../game/poste';
 import type { Pole } from '../game/tipos';
-import { PAL, PAL_BRUMA, PAL_ROBLE } from './paleta';
+import { PAL, PAL2, PAL_ZONA } from './paleta';
+import { CABANA } from './arena/matrices_mundo_extra';
+import { PAL_ARENA } from './arena/paleta_arena';
+import {
+  ABETO, ARBOL_ANTIGUO, CAZADOR, CLIENTE_LENA, GLOBO_LENA, ICONOS_ESTADO, JABALI, LENADOR, LENERA, OSO, PUERTA_ARENA,
+  ROBLE_VIEJO, TOCON_VIEJO, VENDEDOR_TRABAJO,
+} from './matrices_v2';
 import { ellipse, fromRows, grid, outline, paintRows, px, rect, remap, toRows } from './pixel';
 
 export interface SpriteDef {
@@ -17,7 +23,6 @@ export interface SpriteDef {
   origin: [number, number];
 }
 
-const PAL_ROBLE_BRUMA = { ...PAL_BRUMA, h: '#aeb08a', l: '#7a8a5e', g: '#40564a' };
 
 // ---- Conejo 12×10 (mira a la derecha), 2 frames: quieto y salto ------------------------------
 export const CONEJO_A = [
@@ -90,6 +95,52 @@ const VARIANTES: Variante[] = [
 function cliente(variante: number, amarilla: boolean): string[][] {
   return PERSONA.map(f => VARIANTES[variante](sinBufanda(f, amarilla), variante));
 }
+
+/**
+ * La misma persona en todas las etapas (mismo pelo y misma ropa): la de menos cartas es 4 px más baja y su bufanda le
+ * cuelga hasta las rodillas; la siguiente, 2 px más baja. Se quitan filas del torso y se rellena arriba con aire.
+ */
+function achicada(adulta: string[][], quitar: number[], colgante: boolean): string[][] {
+  return adulta.map(f => {
+    const rows = f.filter((_, y) => !quitar.includes(y));
+    const out = [...quitar.map(() => '.'.repeat(f[0].length)), ...rows];
+    if (colgante) {
+      for (let y = 16; y <= 19; y++) out[y] = out[y].slice(0, 4) + (y === 19 ? 'o' : 'y') + out[y].slice(5);
+    }
+    return out;
+  });
+}
+
+/** Etapas de la clienta recurrente: niña, adolescente, adulta, adulta con niño (todas la misma persona). */
+function clienta(etapa: number): string[][] {
+  const adulta = cliente(1, true);
+  if (etapa === 0) return achicada(adulta, [12, 13, 14, 15], true);
+  if (etapa === 1) return achicada(adulta, [13, 15], false);
+  if (etapa === 2) return adulta;
+  // Con niño: la adulta a la izquierda y una figura pequeña (la plantilla del niño a media escala) de su mano.
+  const nino = cliente(2, true);
+  return adulta.map((f, i) => {
+    const h = f.length;
+    // El niño: la plantilla del niño a media escala (una de cada dos filas y columnas), pegada al borde derecho.
+    const kid = nino[i].filter((_, y) => y % 2 === 0).map(r => [...r.padEnd(16, '.')].filter((_, x) => x % 2 === 0).join(''));
+    const rows = f.map(r => r.padEnd(16, '.') + '........');
+    for (let y = 0; y < kid.length; y++) {
+      const row = h - kid.length + y;
+      rows[row] = rows[row].slice(0, 16) + kid[y].padEnd(8, '.');
+    }
+    return rows.map(r => r.slice(0, 24).padEnd(24, '.'));
+  });
+}
+
+/** Cartel de listón amarillo amarrado a una rama baja (reacción de la zona 4). */
+const LISTON = [
+  '.mmmmmm.',
+  'mm.yy.mm',
+  '...yy...',
+  '..yyyy..',
+  '..y..y..',
+  '.yy..yy.',
+];
 
 function vendedor(): string[][] {
   const f = (rows: string[]): string[] => {
@@ -192,42 +243,81 @@ export function poste(p: Pole = layoutJson.pole as Pole): string[] {
   return rows.map(r => r.join(''));
 }
 
+/** Caja del puesto de acopio (zona 4): un cajón de madera con troncos asomando. */
+function cajaAcopio(): string[] {
+  const g = grid(22, 16);
+  rect(g, 1, 6, 20, 9, 'm');
+  rect(g, 1, 6, 20, 1, 'r');
+  rect(g, 1, 10, 20, 1, 'c');
+  rect(g, 1, 14, 20, 1, 'c');
+  for (const x of [1, 10, 19]) rect(g, x, 6, 2, 9, 'c');
+  for (let i = 0; i < 4; i++) rect(g, 3 + i * 4, 3 + (i % 2), 3, 3, i % 2 ? 'r' : 't');
+  outline(g, 'k');
+  return toRows(g);
+}
+
+/** El cajero: la plantilla de la vendedora con la camisa lavanda. */
+function cajero(): string[][] {
+  return VENDEDOR_TRABAJO.map(f => remap(f, { r: 'z' }));
+}
+
+export const ZONAS = [1, 2, 3, 4, 5, 6] as const;
+
 /** Todos los sprites que el juego convierte en textura al arrancar. */
 export function allSprites(): SpriteDef[] {
   const out: SpriteDef[] = [];
   const add = (key: string, frames: string[][], pal: Record<string, string>, origin: [number, number]) =>
     out.push({ key, frames, pal, origin });
-  // Entorno: cada pieza tiene variante de bruma (sufijo _b) para la zona 2.
-  const entorno = (key: string, frames: string[][], origin: [number, number], base = PAL, bruma = PAL_BRUMA) => {
-    add(key, frames, base, origin);
-    add(`${key}_b`, frames, bruma, origin);
+  // Entorno: una textura por zona (sufijo _z1 a _z6) con la paleta de esa zona (arte-v2 §1.2).
+  const entorno = (key: string, frames: string[][], origin: [number, number]) => {
+    for (const z of ZONAS) add(`${key}_z${z}`, frames, PAL_ZONA[z], origin);
   };
   entorno('arbol_pino', [ARBOL], [0.5, 46 / 48]);
-  entorno('arbol_roble', [ARBOL], [0.5, 46 / 48], PAL_ROBLE, PAL_ROBLE_BRUMA);
   entorno('tocon', [TOCON], [0.5, 11 / 12]);
   entorno('brote', [BROTE], [0.5, 1]);
   entorno('conejo', [CONEJO_A, CONEJO_B], [0.5, 0.9]);
   entorno('venado', [venado(false), venado(true)], [0.5, 23 / 24]);
   entorno('valla', [VALLA], [0, 1]);
-  add('prota', PERSONA.map(f => f), PAL, [0.5, 1]);
+  entorno('roble_viejo', ROBLE_VIEJO, [0.5, 54 / 56]);
+  entorno('abeto', ABETO, [0.5, 54 / 56]);
+  entorno('tocon_viejo', TOCON_VIEJO, [0.5, 13 / 14]);
+  entorno('arbol_antiguo', ARBOL_ANTIGUO, [0.5, 78 / 80]);
+  entorno('jabali', JABALI, [0.5, 13 / 14]);
+  entorno('oso', OSO, [0.5, 25 / 26]);
+  entorno('lenera', LENERA, [0.5, 15 / 16]);
+  entorno('caja_acopio', [cajaAcopio()], [0.5, 15 / 16]);
+  entorno('puerta_arena', PUERTA_ARENA, [0.5, 55 / 56]);
+  add('env_cabana', [CABANA], PAL_ARENA, [0.5, 43 / 44]); // la cabaña de la mejora que acorta el camino de vuelta
+  add('prota', PERSONA.map(f => f), PAL2, [0.5, 1]);
   for (let v = 0; v < VARIANTES.length; v++) {
-    add(`cliente_${v}`, cliente(v, false), PAL, [0.5, 1]);
-    add(`cliente_${v}_bufanda`, cliente(v, true), PAL, [0.5, 1]);
+    add(`cliente_${v}`, cliente(v, false), PAL2, [0.5, 1]);
+    add(`cliente_${v}_bufanda`, cliente(v, true), PAL2, [0.5, 1]);
   }
-  add('vendedor', vendedor(), PAL, [0.5, 1]);
-  add('poste', [poste()], PAL, [0.5, 1]);
-  add('mostrador', [mostrador()], PAL, [0.5, 39 / 40]);
-  add('carne', [CARNE], PAL, [0.5, 0.5]);
-  add('moneda', [MONEDA], PAL, [0.5, 0.5]);
-  add('moneda_canto', [MONEDA_CANTO], PAL, [0.5, 1]);
-  add('carta', [CARTA], PAL, [0.5, 0.5]);
-  add('hacha', [HACHA], PAL, [0.5, 1]);
-  add('poof', poof(), PAL, [0.5, 0.5]);
-  add('flecha', [FLECHA], PAL, [0.5, 1]);
-  add('hoja', [HOJA], PAL, [0.5, 0.5]);
-  add('tronco', [TRONCO], PAL, [0.5, 0.5]);
-  add('globo', [GLOBO], PAL, [0.5, 1]);
-  add('astilla', [ASTILLA], PAL, [0.5, 0.5]);
+  add('cliente_lena', CLIENTE_LENA, PAL2, [0.5, 23 / 24]);
+  for (let e = 0; e <= 3; e++) add(`clienta_${e}`, clienta(e), PAL2, [e === 3 ? 0.33 : 0.5, 1]);
+  add('liston', [LISTON], PAL2, [0.5, 1]);
+  add('conejo_madera', [CONEJO_A], PAL2, [0.5, 0.9]); // se tiñe de madera al dibujarlo
+  add('vendedor', vendedor(), PAL2, [0.5, 1]); // la maqueta: ya no se usa, queda para el diario
+  add('vendedora', VENDEDOR_TRABAJO, PAL2, [0.5, 21 / 22]);
+  add('cajero', cajero(), PAL2, [0.5, 21 / 22]);
+  add('lenador', LENADOR, PAL2, [0.5, 21 / 22]);
+  add('cazador', CAZADOR, PAL2, [0.5, 21 / 22]);
+  add('carretero', CLIENTE_LENA.slice(3), PAL2, [0.5, 23 / 24]);
+  add('icono_estado', ICONOS_ESTADO, PAL2, [0.5, 1]);
+  add('poste', [poste()], PAL2, [0.5, 1]);
+  add('mostrador', [mostrador()], PAL2, [0.5, 39 / 40]);
+  add('carne', [CARNE], PAL2, [0.5, 0.5]);
+  add('moneda', [MONEDA], PAL2, [0.5, 0.5]);
+  add('moneda_canto', [MONEDA_CANTO], PAL2, [0.5, 1]);
+  add('carta', [CARTA], PAL2, [0.5, 0.5]);
+  add('hacha', [HACHA], PAL2, [0.5, 1]);
+  add('poof', poof(), PAL2, [0.5, 0.5]);
+  add('flecha', [FLECHA], PAL2, [0.5, 1]);
+  add('hoja', [HOJA], PAL2, [0.5, 0.5]);
+  add('tronco', [TRONCO], PAL2, [0.5, 0.5]);
+  add('globo', [GLOBO], PAL2, [0.5, 1]);
+  add('globo_lena', GLOBO_LENA, PAL2, [0.5, 1]);
+  add('astilla', [ASTILLA], PAL2, [0.5, 0.5]);
   return out;
 }
 

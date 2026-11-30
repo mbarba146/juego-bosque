@@ -1,8 +1,32 @@
 {
+  "_nota": "Economía v2 (design/economia-v2.md) migrada como balance.json por el constructor 1. Mundo 360x2400. Combate del jefe: data/combate.json; aquí solo costos y desbloqueos. Esquema: interfaz Balance en src/game/tipos.ts.",
+  "_cambios_de_significado": {
+    "world.height / base_y": "1200 / 1125 -> 2400 / 2325",
+    "player.serve_item_s": "0.4 -> 0.25 y ahora es por pieza; se suma player.serve_customer_s (0.6) por cliente",
+    "shop.seller_serve_item_s": "0.5 -> 0.3 por pieza; se suma shop.seller_serve_customer_s (0.9). Con vendedora contratada mandan employees.vendedor.levels[n]",
+    "customers.patience_s": "null -> 40: los clientes se van si se agota (ver rush.angry_leave)",
+    "customers.spawn_interval_s / buy_min / buy_max": "eliminados de customers: mandan siempre zones.zone_N.customer_spawn_s / buy_min / buy_max (zone_1 tiene los mismos valores)",
+    "resources.wood": "sigue siendo el id de la leña de pino; ahora tiene price 2 y se vende como leña",
+    "resources.*.category": "nuevo: firewood o meat (qué clientes la piden)",
+    "trees.*.item": "nuevo: recurso que suelta el árbol (por defecto wood)",
+    "zones": "zone_1..zone_6; la zona 1 ya no tiene animales (first_rabbit del layout deja de aplicar)",
+    "upgrades[].wood": "casi todas en 0; solo los caminos piden leña (wood_item dice cuál) y se paga desde la carga o desde la leñera",
+    "upgrades[].effect": "claves nuevas: spawn_mult, hire, employee_level, meat_price_mult, shotgun, combat_upgrade, respawn_at, arena_entry_mult",
+    "upgrades[].requires_card": "nuevo: la puerta exige haber LEÍDO esa carta",
+    "upgrades[].requires_arena_deaths": "nuevo: la mejora aparece tras N caídas en la arena",
+    "upgrades[].items": "nuevo (cabaña): costo en recursos, como la entrada",
+    "upgrades vendedor": "pasa de la zona 1 a la zona 3 (escalera fija: personas en el Campamento)",
+    "cards.total_in_prototype": "5 -> 14: la carta 15 no cae al azar; se entrega al vencer al jefe",
+    "cards.*": "bloque cards eliminado: el reparto sale solo de card_drops",
+    "zones.*.celebration/novelty/new_customer/new_employee": "texto de diseño; la celebración usa zones.zone_N.name y la lista de fichas de mundo_layout.json",
+    "player.shotgun_hunt_mult": "nuevo (constructor 1): economia-v2 §7 pide persecución x0,3 con la escopeta; multiplica flee_time_s",
+    "animals.boar/bear.stun_cooldown_s": "nuevo (constructor 1): espera entre dos aturdimientos (el oso: cada ~4 golpes del jugador)",
+    "employees.carretero.load_wait_s": "nuevo (constructor 1): espera tras la primera pieza del puesto de acopio antes de salir, para llevar una tanda y no una pieza"
+  },
   "world": {
     "width": 360,
-    "height": 1200,
-    "base_y": 1125
+    "height": 2400,
+    "base_y": 2325
   },
   "player": {
     "speed": 100,
@@ -11,33 +35,78 @@
     "hit_interval_s": 0.4,
     "damage": 1,
     "drop_item_s": 0.08,
-    "serve_item_s": 0.4,
+    "serve_item_s": 0.25,
+    "serve_customer_s": 0.6,
     "counter_range": 35,
-    "coin_pickup_range": 35
+    "coin_pickup_range": 35,
+    "shotgun_hunt_mult": 0.3
   },
   "resources": {
     "wood": {
-      "label": "madera"
+      "label": "leña de pino",
+      "price": 2,
+      "category": "firewood"
+    },
+    "wood_oak": {
+      "label": "leña de roble",
+      "price": 5,
+      "category": "firewood"
+    },
+    "wood_birch": {
+      "label": "leña de abedul",
+      "price": 7,
+      "category": "firewood"
+    },
+    "wood_ancient": {
+      "label": "madera antigua",
+      "price": 18,
+      "category": "firewood"
     },
     "meat_rabbit": {
       "label": "carne de conejo",
-      "price": 3
+      "price": 4,
+      "category": "meat"
     },
     "meat_deer": {
       "label": "carne de venado",
-      "price": 8
+      "price": 9,
+      "category": "meat"
+    },
+    "meat_boar": {
+      "label": "carne de jabalí",
+      "price": 15,
+      "category": "meat"
+    },
+    "meat_bear": {
+      "label": "carne de oso",
+      "price": 36,
+      "category": "meat"
     }
   },
   "trees": {
     "pine": {
-      "hp": 4,
-      "wood": 3,
-      "respawn_s": 15
+      "hp": 3,
+      "wood": 2,
+      "respawn_s": 10,
+      "item": "wood"
     },
     "oak": {
-      "hp": 6,
+      "hp": 8,
+      "wood": 3,
+      "respawn_s": 16,
+      "item": "wood_oak"
+    },
+    "birch": {
+      "hp": 10,
+      "wood": 3,
+      "respawn_s": 20,
+      "item": "wood_birch"
+    },
+    "ancient": {
+      "hp": 28,
       "wood": 4,
-      "respawn_s": 18
+      "respawn_s": 40,
+      "item": "wood_ancient"
     }
   },
   "animals": {
@@ -58,82 +127,426 @@
       "flee_radius": 60,
       "flee_speed": 80,
       "flee_time_s": 1.2
+    },
+    "boar": {
+      "hp": 12,
+      "meat_type": "meat_boar",
+      "meat": 3,
+      "respawn_s": 20,
+      "flee_radius": 0,
+      "flee_speed": 0,
+      "flee_time_s": 0,
+      "charge_radius": 50,
+      "charge_stun_s": 0.4,
+      "stun_cooldown_s": 3
+    },
+    "bear": {
+      "hp": 32,
+      "meat_type": "meat_bear",
+      "meat": 4,
+      "respawn_s": 40,
+      "flee_radius": 0,
+      "flee_speed": 0,
+      "flee_time_s": 0,
+      "swipe_radius": 30,
+      "swipe_stun_s": 0.6,
+      "stun_cooldown_s": 1.6
     }
   },
   "zones": {
     "zone_1": {
-      "name": "Linde del bosque",
-      "y_min": 800,
-      "y_max": 1200,
+      "name": "Linde",
+      "y_min": 2000,
+      "y_max": 2400,
       "trees": {
-        "pine": 10
+        "pine": 12
       },
-      "animals": {
-        "rabbit": 6,
-        "deer": 2
-      },
-      "unlocked": true
+      "animals": {},
+      "unlocked": true,
+      "work_distance_px": 150,
+      "customer_spawn_s": 4,
+      "buy_min": 1,
+      "buy_max": 2,
+      "firewood_share": 1,
+      "novelty": "talar y vender leña; primera hora pico",
+      "path_upgrade": null,
+      "unlock": null,
+      "celebration": "Inicio: dos clientes ya esperan leña; la flecha apunta al pino más cercano.",
+      "new_customer": "leñero (pide leña)",
+      "new_employee": null
     },
     "zone_2": {
-      "name": "Claro del arroyo",
-      "y_min": 400,
-      "y_max": 800,
+      "name": "Claro",
+      "y_min": 1640,
+      "y_max": 2000,
       "trees": {
-        "oak": 12
+        "pine": 4
       },
       "animals": {
-        "rabbit": 2,
-        "deer": 5
+        "rabbit": 5,
+        "deer": 3
       },
-      "unlocked": false
+      "unlocked": false,
+      "work_distance_px": 505,
+      "customer_spawn_s": 3,
+      "buy_min": 1,
+      "buy_max": 2,
+      "firewood_share": 0.5,
+      "novelty": "animales y carne; clientes que piden carne",
+      "path_upgrade": "camino_z2",
+      "unlock": {
+        "upgrade": "camino_z2",
+        "coins": 80,
+        "wood": 15,
+        "wood_item": "wood",
+        "requires_card": null
+      },
+      "celebration": "La cerca cae en astillas, un conejo cruza el camino y la cámara sube al Claro 1,2 s; banner con el nombre. Aparecen los primeros clientes con globo de carne.",
+      "new_customer": "cazuelera (pide carne)",
+      "new_employee": null
+    },
+    "zone_3": {
+      "name": "Campamento",
+      "y_min": 1340,
+      "y_max": 1640,
+      "trees": {
+        "pine": 5
+      },
+      "animals": {
+        "rabbit": 3,
+        "deer": 2
+      },
+      "unlocked": false,
+      "work_distance_px": 835,
+      "customer_spawn_s": 2.5,
+      "buy_min": 1,
+      "buy_max": 3,
+      "firewood_share": 0.45,
+      "novelty": "empleados que se contratan; la base trabaja sola",
+      "path_upgrade": "camino_z3",
+      "unlock": {
+        "upgrade": "camino_z3",
+        "coins": 200,
+        "wood": 20,
+        "wood_item": "wood",
+        "requires_card": 6
+      },
+      "celebration": "Humo de fogata; al entrar, tres personas junto al fuego levantan la mano. Banner. Los círculos de contratar se encienden uno tras otro con un tintineo.",
+      "new_customer": "viajero (pide 1–3 piezas)",
+      "new_employee": "vendedora, leñador, cazadora, cajero"
+    },
+    "zone_4": {
+      "name": "Bosque viejo",
+      "y_min": 960,
+      "y_max": 1340,
+      "trees": {
+        "oak": 6,
+        "birch": 4
+      },
+      "animals": {
+        "boar": 3,
+        "deer": 2
+      },
+      "unlocked": false,
+      "work_distance_px": 1175,
+      "customer_spawn_s": 2,
+      "buy_min": 2,
+      "buy_max": 3,
+      "firewood_share": 0.45,
+      "novelty": "roble y abedul (leña cara); jabalí que embiste",
+      "path_upgrade": "camino_z4",
+      "unlock": {
+        "upgrade": "camino_z4",
+        "coins": 700,
+        "wood": 40,
+        "wood_item": "wood",
+        "requires_card": 9
+      },
+      "celebration": "El puente cruje y se tiende; la luz cambia a verde viejo; un jabalí resopla fuera de cuadro. Banner.",
+      "new_customer": "carbonero (pide 2–3, paga la leña cara)",
+      "new_employee": "carretero (puesto de acopio en la entrada)"
+    },
+    "zone_5": {
+      "name": "Corazón",
+      "y_min": 580,
+      "y_max": 960,
+      "trees": {
+        "ancient": 3,
+        "oak": 2
+      },
+      "animals": {
+        "bear": 2,
+        "boar": 2
+      },
+      "unlocked": false,
+      "work_distance_px": 1555,
+      "customer_spawn_s": 1.6,
+      "buy_min": 2,
+      "buy_max": 4,
+      "firewood_share": 0.4,
+      "novelty": "árbol antiguo y oso; escopeta y mejoras de combate",
+      "path_upgrade": "camino_z5",
+      "unlock": {
+        "upgrade": "camino_z5",
+        "coins": 1800,
+        "wood": 30,
+        "wood_item": "wood_oak",
+        "requires_card": 12
+      },
+      "celebration": "Silencio de 1 s, la música baja; se ve el árbol antiguo y la silueta del oso. Banner. El armero cuelga la escopeta en la pared.",
+      "new_customer": "cliente de lujo (2–4 piezas)",
+      "new_employee": null
+    },
+    "zone_6": {
+      "name": "Arena",
+      "y_min": 160,
+      "y_max": 580,
+      "trees": {},
+      "animals": {},
+      "unlocked": false,
+      "work_distance_px": 1745,
+      "customer_spawn_s": 1.6,
+      "buy_min": 2,
+      "buy_max": 4,
+      "firewood_share": 0.4,
+      "novelty": "jefe; se paga la entrada cada intento",
+      "path_upgrade": null,
+      "entry": "arena",
+      "unlock": {
+        "arena": true,
+        "requires_card": 14,
+        "requires_upgrade": "escopeta",
+        "entry": "arena.entry"
+      },
+      "celebration": "Al pagar la ofrenda el portón se abre con un temblor; al caer, se cierra con un golpe sordo y la ofrenda se consume.",
+      "new_customer": null,
+      "new_employee": null
     }
   },
   "shop": {
-    "counter_capacity": 20,
     "queue_max": 4,
     "queue_start": 2,
-    "seller_serve_item_s": 0.5
+    "seller_serve_item_s": 0.3,
+    "seller_serve_customer_s": 0.9,
+    "registers_max": 3,
+    "sell_order": "highest_price_first",
+    "auto_collect_with_seller": true
   },
   "customers": {
-    "spawn_interval_s": 4,
-    "buy_min": 1,
-    "buy_max": 2,
-    "patience_s": null,
-    "scarf_coin": 1
+    "patience_s": 40,
+    "scarf_coin": 1,
+    "patience_pauses_while_served": true,
+    "angry_leave_walk_mult": 1.5
+  },
+  "rush": {
+    "first_at_s": 70,
+    "first_needs_sales": 3,
+    "period_s": 80,
+    "duration_s": 15,
+    "warning_s": 4,
+    "spawn_mult": 0.3,
+    "queue_overflow_max": 10,
+    "patience_s": 20,
+    "tip_coins": 1,
+    "summary_s": 2.5,
+    "combo": {
+      "fast_threshold": 0.5,
+      "max": 10,
+      "tip_per_level": 0.05,
+      "decay_s": 8
+    },
+    "angry_leave": {
+      "loses_sale": true,
+      "resets_combo": true,
+      "coin_penalty": 0
+    }
+  },
+  "firewood": {
+    "counter_accepts_all": true,
+    "storage": {
+      "player_drop_unlimited": true,
+      "employee_cap_firewood": 60,
+      "employee_cap_meat": 40
+    },
+    "counter_display": {
+      "firewood": 12,
+      "meat": 12
+    },
+    "mix_rule": "share_by_stock",
+    "mix_stock_cap": 10,
+    "substitute_when_patience_below": 0.4,
+    "first_customers_want": "firewood",
+    "reserve_rule": "Lo que pide la siguiente puerta, la entrada de la arena o la cabaña queda apartado (cuerda alrededor) en la leñera o el almacén y los clientes no lo compran"
+  },
+  "employees": {
+    "shared": { "recheck_s": 1, "spawn_dx": 10, "arrive_px": 3 },
+    "vendedor": {
+      "name": "Vendedora",
+      "zone": 3,
+      "role": "atiende la caja 1",
+      "levels": [
+        {
+          "cost": 180,
+          "serve_customer_s": 0.9,
+          "serve_item_s": 0.3
+        },
+        {
+          "cost": 400,
+          "serve_customer_s": 0.6,
+          "serve_item_s": 0.2
+        }
+      ],
+      "visual": "detrás del mostrador; mueve las manos al cobrar; desde que está, las monedas vuelan solas al contador del HUD"
+    },
+    "lenador": {
+      "name": "Leñador",
+      "zone": 3,
+      "role": "tala pinos de la Linde y los apila en la leñera",
+      "work_zone": "zone_1",
+      "target": "pine",
+      "walk_speed": 60,
+      "hit_interval_s": 0.6,
+      "approach_px": 40,
+      "levels": [
+        {
+          "cost": 280,
+          "workers": 1,
+          "damage": 1,
+          "carry": 6
+        },
+        {
+          "cost": 500,
+          "workers": 2,
+          "damage": 1,
+          "carry": 6
+        },
+        {
+          "cost": 900,
+          "workers": 3,
+          "damage": 2,
+          "carry": 8
+        }
+      ],
+      "visual": "sale de su tienda del Campamento con el hacha al hombro, tala en la Linde y vuelve con un hato a la leñera (la pila crece a la vista)",
+      "rest_when_storage_full": "se sienta en un tronco con zZz si la leñera tiene 60 o más: señal de que falta demanda (cajas, letrero)"
+    },
+    "cazador": {
+      "name": "Cazadora",
+      "zone": 3,
+      "role": "caza conejos y venados en el Claro y deja la carne en el mostrador",
+      "work_zone": "zone_2",
+      "target": "deer",
+      "walk_speed": 60,
+      "hit_interval_s": 0.6,
+      "approach_px": 50,
+      "chase_s": 1.5,
+      "levels": [
+        {
+          "cost": 430,
+          "workers": 1,
+          "damage": 2,
+          "carry": 6
+        },
+        {
+          "cost": 750,
+          "workers": 2,
+          "damage": 3,
+          "carry": 6
+        },
+        {
+          "cost": 1200,
+          "workers": 2,
+          "damage": 4,
+          "carry": 9,
+          "work_zone": "zone_4",
+          "target": "boar"
+        }
+      ],
+      "visual": "sube por el camino con el arco; vuelve con la carne al hombro y la cuelga en el mostrador",
+      "rest_when_storage_full": "idem con 40 piezas de carne"
+    },
+    "cajera": {
+      "name": "Cajero",
+      "zone": 3,
+      "role": "abre y atiende la caja 2 (la 3 con el nivel 2)",
+      "levels": [
+        {
+          "cost": 550,
+          "registers": 2,
+          "serve_customer_s": 0.9,
+          "serve_item_s": 0.3
+        },
+        {
+          "cost": 1400,
+          "registers": 3,
+          "serve_customer_s": 0.6,
+          "serve_item_s": 0.2
+        }
+      ],
+      "visual": "abre la persiana de la caja 2 (y 3) y se forma una segunda fila"
+    },
+    "carretero": {
+      "name": "Carretero",
+      "zone": 4,
+      "role": "recoge lo que dejas en el puesto de acopio del Campamento y lo baja a la base",
+      "drop_box_y": 1340,
+      "walk_speed": 80,
+      "carry": 20,
+      "trip_px": 1000,
+      "levels": [
+        {
+          "cost": 800,
+          "workers": 1
+        },
+        {
+          "cost": 1200,
+          "workers": 2
+        }
+      ],
+      "visual": "carreta con burro entre el puesto de acopio y la base; se ve la carga apilada",
+      "load_wait_s": 2,
+      "box_cap": 200
+    }
   },
   "upgrades": [
     {
       "id": "mochila",
       "name": "Mochila de cuero",
+      "zone": 1,
+      "kind": "tool",
       "effect": {
-        "carry_capacity": 14
+        "carry_capacity": 12
       },
-      "coins": 20,
-      "wood": 5,
+      "coins": 12,
+      "wood": 0,
       "requires": [],
       "optional": false
     },
     {
       "id": "hacha_hierro",
       "name": "Hacha de hierro",
+      "zone": 1,
+      "kind": "tool",
       "effect": {
         "damage": 2
       },
-      "coins": 45,
-      "wood": 15,
+      "coins": 35,
+      "wood": 0,
       "requires": [
         "mochila"
       ],
       "optional": false
     },
     {
-      "id": "vendedor",
-      "name": "Contratar vendedor",
+      "id": "botas",
+      "name": "Botas de cuero",
+      "zone": 1,
+      "kind": "tool",
       "effect": {
-        "seller": true
+        "speed": 120
       },
-      "coins": 80,
-      "wood": 20,
+      "coins": 50,
+      "wood": 0,
       "requires": [
         "hacha_hierro"
       ],
@@ -141,54 +554,768 @@
     },
     {
       "id": "camino_z2",
-      "name": "Camino al claro",
+      "name": "Camino al Claro",
+      "zone": 1,
+      "kind": "path",
       "effect": {
         "unlock_zone": "zone_2"
       },
-      "coins": 120,
-      "wood": 35,
+      "coins": 80,
+      "wood": 15,
+      "wood_item": "wood",
       "requires": [
-        "vendedor"
+        "hacha_hierro"
       ],
       "optional": false
     },
     {
-      "id": "botas",
-      "name": "Botas de cuero",
+      "id": "fila_larga",
+      "name": "Fila más larga",
+      "zone": 2,
+      "kind": "shop",
       "effect": {
-        "speed": 125
+        "queue_max": 6,
+        "spawn_mult": 0.85
       },
-      "coins": 70,
-      "wood": 15,
+      "coins": 90,
+      "wood": 0,
       "requires": [
         "camino_z2"
       ],
       "optional": true
     },
     {
-      "id": "fila_larga",
-      "name": "Fila más larga",
+      "id": "mochila_grande",
+      "name": "Mochila grande",
+      "zone": 2,
+      "kind": "tool",
       "effect": {
-        "queue_max": 6,
-        "spawn_interval_s": 3
+        "carry_capacity": 16
       },
-      "coins": 120,
-      "wood": 30,
+      "coins": 140,
+      "wood": 0,
       "requires": [
-        "botas"
+        "camino_z2"
       ],
+      "optional": false
+    },
+    {
+      "id": "camino_z3",
+      "name": "Senda al Campamento",
+      "zone": 2,
+      "kind": "path",
+      "effect": {
+        "unlock_zone": "zone_3"
+      },
+      "coins": 200,
+      "wood": 20,
+      "wood_item": "wood",
+      "requires": [
+        "camino_z2"
+      ],
+      "optional": false,
+      "requires_card": 6
+    },
+    {
+      "id": "vendedor",
+      "name": "Contratar vendedora",
+      "zone": 3,
+      "kind": "employee",
+      "effect": {
+        "seller": true,
+        "hire": "vendedor"
+      },
+      "coins": 180,
+      "wood": 0,
+      "requires": [
+        "camino_z3"
+      ],
+      "optional": false
+    },
+    {
+      "id": "lenador",
+      "name": "Contratar leñador",
+      "zone": 3,
+      "kind": "employee",
+      "effect": {
+        "hire": "lenador"
+      },
+      "coins": 280,
+      "wood": 0,
+      "requires": [
+        "camino_z3"
+      ],
+      "optional": false
+    },
+    {
+      "id": "cazador",
+      "name": "Contratar cazadora",
+      "zone": 3,
+      "kind": "employee",
+      "effect": {
+        "hire": "cazador"
+      },
+      "coins": 430,
+      "wood": 0,
+      "requires": [
+        "lenador"
+      ],
+      "optional": false
+    },
+    {
+      "id": "vendedor_2",
+      "name": "Vendedora veloz",
+      "zone": 3,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "vendedor"
+      },
+      "coins": 400,
+      "wood": 0,
+      "requires": [
+        "vendedor"
+      ],
+      "optional": true
+    },
+    {
+      "id": "cajera",
+      "name": "Abrir la caja 2",
+      "zone": 3,
+      "kind": "employee",
+      "effect": {
+        "hire": "cajera"
+      },
+      "coins": 550,
+      "wood": 0,
+      "requires": [
+        "vendedor"
+      ],
+      "optional": false
+    },
+    {
+      "id": "lenador_2",
+      "name": "Segundo leñador",
+      "zone": 3,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "lenador"
+      },
+      "coins": 500,
+      "wood": 0,
+      "requires": [
+        "lenador"
+      ],
+      "optional": true
+    },
+    {
+      "id": "camino_z4",
+      "name": "Puente al Bosque viejo",
+      "zone": 3,
+      "kind": "path",
+      "effect": {
+        "unlock_zone": "zone_4"
+      },
+      "coins": 700,
+      "wood": 40,
+      "wood_item": "wood",
+      "requires": [
+        "cazador",
+        "cajera"
+      ],
+      "optional": false,
+      "requires_card": 9
+    },
+    {
+      "id": "hacha_acero",
+      "name": "Hacha de acero",
+      "zone": 4,
+      "kind": "tool",
+      "effect": {
+        "damage": 4
+      },
+      "coins": 700,
+      "wood": 0,
+      "requires": [
+        "camino_z4"
+      ],
+      "optional": false
+    },
+    {
+      "id": "cazador_2",
+      "name": "Segunda cazadora",
+      "zone": 4,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "cazador"
+      },
+      "coins": 750,
+      "wood": 0,
+      "requires": [
+        "camino_z4"
+      ],
+      "optional": true
+    },
+    {
+      "id": "carretero",
+      "name": "Contratar carretero",
+      "zone": 4,
+      "kind": "employee",
+      "effect": {
+        "hire": "carretero"
+      },
+      "coins": 800,
+      "wood": 0,
+      "requires": [
+        "camino_z4"
+      ],
+      "optional": false
+    },
+    {
+      "id": "botas_monte",
+      "name": "Botas de monte",
+      "zone": 4,
+      "kind": "tool",
+      "effect": {
+        "speed": 150
+      },
+      "coins": 550,
+      "wood": 0,
+      "requires": [
+        "camino_z4"
+      ],
+      "optional": true
+    },
+    {
+      "id": "letrero",
+      "name": "Letrero en el camino",
+      "zone": 3,
+      "kind": "shop",
+      "effect": {
+        "spawn_mult": 0.8
+      },
+      "coins": 450,
+      "wood": 0,
+      "requires": [
+        "vendedor"
+      ],
+      "optional": true
+    },
+    {
+      "id": "carreta",
+      "name": "Carreta de mano",
+      "zone": 4,
+      "kind": "tool",
+      "effect": {
+        "carry_capacity": 24
+      },
+      "coins": 1000,
+      "wood": 0,
+      "requires": [
+        "camino_z4"
+      ],
+      "optional": true
+    },
+    {
+      "id": "ahumadero",
+      "name": "Ahumadero",
+      "zone": 4,
+      "kind": "shop",
+      "effect": {
+        "meat_price_mult": 1.3
+      },
+      "coins": 1300,
+      "wood": 0,
+      "requires": [
+        "camino_z4"
+      ],
+      "optional": true
+    },
+    {
+      "id": "lenador_3",
+      "name": "Tercer leñador",
+      "zone": 4,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "lenador"
+      },
+      "coins": 900,
+      "wood": 0,
+      "requires": [
+        "lenador_2"
+      ],
+      "optional": true
+    },
+    {
+      "id": "camino_z5",
+      "name": "Paso al Corazón",
+      "zone": 4,
+      "kind": "path",
+      "effect": {
+        "unlock_zone": "zone_5"
+      },
+      "coins": 1800,
+      "wood": 30,
+      "wood_item": "wood_oak",
+      "requires": [
+        "hacha_acero",
+        "carretero"
+      ],
+      "optional": false,
+      "requires_card": 12
+    },
+    {
+      "id": "escopeta",
+      "name": "Escopeta",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "shotgun": true
+      },
+      "coins": 2500,
+      "wood": 0,
+      "requires": [
+        "camino_z5"
+      ],
+      "optional": false
+    },
+    {
+      "id": "cajera_2",
+      "name": "Abrir la caja 3",
+      "zone": 5,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "cajera"
+      },
+      "coins": 1400,
+      "wood": 0,
+      "requires": [
+        "camino_z5"
+      ],
+      "optional": true
+    },
+    {
+      "id": "cazador_3",
+      "name": "Cazadoras al Bosque viejo",
+      "zone": 5,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "cazador"
+      },
+      "coins": 1200,
+      "wood": 0,
+      "requires": [
+        "cazador_2",
+        "camino_z5"
+      ],
+      "optional": true
+    },
+    {
+      "id": "carretero_2",
+      "name": "Segundo carretero",
+      "zone": 5,
+      "kind": "employee",
+      "effect": {
+        "employee_level": "carretero"
+      },
+      "coins": 1200,
+      "wood": 0,
+      "requires": [
+        "carretero",
+        "camino_z5"
+      ],
+      "optional": true
+    },
+    {
+      "id": "cabana",
+      "name": "Cabaña",
+      "zone": 5,
+      "kind": "loop",
+      "effect": {
+        "respawn_at": "cabana",
+        "arena_entry_mult": 0.75
+      },
+      "coins": 0,
+      "wood": 0,
+      "items": {
+        "firewood_any": 80,
+        "wood_ancient": 12,
+        "meat_bear": 8
+      },
+      "requires": [
+        "escopeta"
+      ],
+      "requires_arena_deaths": 3,
+      "optional": true
+    },
+    {
+      "id": "cuidar_1",
+      "name": "Cuidar la escopeta I",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "dano"
+      },
+      "coins": 1500,
+      "wood": 0,
+      "requires": [
+        "escopeta"
+      ],
+      "requires_arena_deaths": 0,
+      "optional": true
+    },
+    {
+      "id": "recarga_1",
+      "name": "Recarga I",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "recarga"
+      },
+      "coins": 1200,
+      "wood": 0,
+      "requires": [
+        "escopeta"
+      ],
+      "requires_arena_deaths": 0,
+      "optional": true
+    },
+    {
+      "id": "vida_1",
+      "name": "Vida I",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "vida"
+      },
+      "coins": 3000,
+      "wood": 0,
+      "requires": [
+        "escopeta"
+      ],
+      "requires_arena_deaths": 1,
+      "optional": true
+    },
+    {
+      "id": "frasco_3",
+      "name": "Tercer frasco",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "frascos"
+      },
+      "coins": 3000,
+      "wood": 0,
+      "requires": [
+        "escopeta"
+      ],
+      "requires_arena_deaths": 2,
+      "optional": true
+    },
+    {
+      "id": "cuidar_2",
+      "name": "Cuidar la escopeta II",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "dano"
+      },
+      "coins": 4000,
+      "wood": 0,
+      "requires": [
+        "cuidar_1"
+      ],
+      "requires_arena_deaths": 3,
+      "optional": true
+    },
+    {
+      "id": "vida_2",
+      "name": "Vida II",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "vida"
+      },
+      "coins": 4000,
+      "wood": 0,
+      "requires": [
+        "vida_1"
+      ],
+      "requires_arena_deaths": 4,
+      "optional": true
+    },
+    {
+      "id": "frasco_4",
+      "name": "Cuarto frasco",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "frascos"
+      },
+      "coins": 4000,
+      "wood": 0,
+      "requires": [
+        "frasco_3"
+      ],
+      "requires_arena_deaths": 5,
+      "optional": true
+    },
+    {
+      "id": "recarga_2",
+      "name": "Recarga II",
+      "zone": 5,
+      "kind": "combat",
+      "effect": {
+        "combat_upgrade": "recarga"
+      },
+      "coins": 2400,
+      "wood": 0,
+      "requires": [
+        "recarga_1"
+      ],
+      "requires_arena_deaths": 5,
       "optional": true
     }
   ],
-  "cards": {
-    "total_in_prototype": 5,
-    "first_card_at_action": 4,
-    "min_gap_s": 60,
-    "drop_chance": 0.1,
-    "pity_s": 120,
-    "zone_gate": {
-      "5": "zone_2"
-    }
+  "combat_economy": {
+    "_fuente": "efectos y números de pelea: design/jefe-combate.md §1, §2 y §6 (data/combate.json); aquí, costos y desbloqueo",
+    "shotgun": {
+      "upgrade": "escopeta",
+      "coins": 2500,
+      "zone": 5,
+      "sold_by": "armero del Corazón",
+      "only_weapon_that_hurts_boss": true,
+      "overworld_hunt_bonus": "persecución de presas x0,3 (dispara a los que huyen)"
+    },
+    "arena_player_base": {
+      "vida": 100,
+      "stamina_max": 100,
+      "frascos": 2,
+      "frasco_cura": 40,
+      "recarga_ms": 1100
+    },
+    "levels": [
+      {
+        "id": "cuidar_1",
+        "track": "dano",
+        "coins": 1500,
+        "unlock_after_deaths": 0
+      },
+      {
+        "id": "recarga_1",
+        "track": "recarga",
+        "coins": 1200,
+        "unlock_after_deaths": 0
+      },
+      {
+        "id": "vida_1",
+        "track": "vida",
+        "coins": 3000,
+        "unlock_after_deaths": 1
+      },
+      {
+        "id": "frasco_3",
+        "track": "frascos",
+        "coins": 3000,
+        "unlock_after_deaths": 2
+      },
+      {
+        "id": "cuidar_2",
+        "track": "dano",
+        "coins": 4000,
+        "unlock_after_deaths": 3
+      },
+      {
+        "id": "vida_2",
+        "track": "vida",
+        "coins": 4000,
+        "unlock_after_deaths": 4
+      },
+      {
+        "id": "frasco_4",
+        "track": "frascos",
+        "coins": 4000,
+        "unlock_after_deaths": 5
+      },
+      {
+        "id": "recarga_2",
+        "track": "recarga",
+        "coins": 2400,
+        "unlock_after_deaths": 5
+      }
+    ],
+    "effects": {
+      "vida": "+25 por nivel (125 / 150)",
+      "frascos": "+1 por nivel (3 / 4)",
+      "dano": "Cuidar la escopeta: x1,12 por nivel al perdigón",
+      "recarga": "-25 % por nivel (825 / 550 ms)"
+    },
+    "max_levels_before_first_attempt": 2,
+    "levels_total": 8,
+    "catalog_coins_total": 23100,
+    "target": "medio gana con 2–3 niveles en el intento 4–8 (jefe-combate §5.2)",
+    "keep_on_death": [
+      "toda mejora comprada",
+      "monedas de la cartera",
+      "almacén y empleados",
+      "cartas leídas",
+      "frascos (se rellenan al entrar)"
+    ],
+    "lose_on_death": [
+      "la entrada pagada",
+      "la carga que llevabas (vuelve al almacén, no se pierde)"
+    ]
   },
-  "_nota": "Distancias y velocidades = economia.md x 0.5 (mundo 360 px de ancho, vista de 276 px de arte.md). Tiempos sin cambio."
+  "arena": {
+    "requires_card": 14,
+    "requires_upgrade": "escopeta",
+    "entry": {
+      "items": {
+        "firewood_any": 60,
+        "wood_ancient": 16,
+        "meat_bear": 16
+      }
+    },
+    "partial_payment_kept_until_death": true,
+    "economy_paused_inside": true,
+    "entry_location": "portón de la Arena, 190 px sobre el Corazón",
+    "payment": "círculo de ofrenda: toma lo premium de la carga y el almacén, y la leña cualquiera del almacén (lo sube el carretero); el pago parcial se guarda hasta la siguiente caída",
+    "on_death": {
+      "arena_relocks": true,
+      "entry_lost": true,
+      "respawn": "base, o la cabaña si existe",
+      "partial_payment": "se pierde lo pagado de la entrada"
+    },
+    "cabin": {
+      "upgrade": "cabana",
+      "appears_after_deaths": 3,
+      "competes_with": "la entrada (mismos recursos)",
+      "effect": "reapareces en la base, junto al puesto, y la ofrenda cuesta 25 % menos",
+      "fallback": "si no se construye, aparece tras la victoria para el cierre"
+    },
+    "optional_mercy": {
+      "after_deaths": 8,
+      "entry_mult": 0.75,
+      "enabled": false,
+      "_nota": "perilla apagada; solo si las pruebas muestran abandono"
+    },
+    "target_reentry_s": [
+      60,
+      120
+    ]
+  },
+  "card_drops": {
+    "min_gap_s": 35,
+    "chance_when_eligible": 0.35,
+    "pity_actions": 4,
+    "earned_jitter": 0.15,
+    "cards": [
+      {
+        "id": 1,
+        "min_zone": 1,
+        "trigger": "action_count",
+        "value": 4
+      },
+      {
+        "id": 2,
+        "min_zone": 1,
+        "trigger": "after_rush",
+        "value": 1
+      },
+      {
+        "id": 3,
+        "min_zone": 1,
+        "trigger": "earned",
+        "earned_in_zone": 110
+      },
+      {
+        "id": 4,
+        "min_zone": 2,
+        "trigger": "first_kill_zone",
+        "value": "zone_2",
+        "fallback_earned": 120
+      },
+      {
+        "id": 5,
+        "min_zone": 2,
+        "trigger": "earned",
+        "earned_in_zone": 200
+      },
+      {
+        "id": 6,
+        "min_zone": 2,
+        "trigger": "earned",
+        "earned_in_zone": 380,
+        "door_for": "camino_z3"
+      },
+      {
+        "id": 7,
+        "min_zone": 3,
+        "trigger": "hired_count",
+        "value": 1,
+        "fallback_earned": 600
+      },
+      {
+        "id": 8,
+        "min_zone": 3,
+        "trigger": "earned",
+        "earned_in_zone": 700
+      },
+      {
+        "id": 9,
+        "min_zone": 3,
+        "trigger": "hired_count",
+        "value": 3,
+        "earned_in_zone": 1600,
+        "door_for": "camino_z4"
+      },
+      {
+        "id": 10,
+        "min_zone": 4,
+        "trigger": "first_kill",
+        "value": "boar",
+        "fallback_earned": 1200
+      },
+      {
+        "id": 11,
+        "min_zone": 4,
+        "trigger": "earned",
+        "earned_in_zone": 2400
+      },
+      {
+        "id": 12,
+        "min_zone": 4,
+        "trigger": "earned",
+        "earned_in_zone": 5200,
+        "door_for": "camino_z5"
+      },
+      {
+        "id": 13,
+        "min_zone": 5,
+        "trigger": "first_action_zone",
+        "value": "zone_5",
+        "fallback_earned": 1500
+      },
+      {
+        "id": 14,
+        "min_zone": 5,
+        "trigger": "bought",
+        "value": "escopeta",
+        "door_for": "ARENA"
+      },
+      {
+        "id": 15,
+        "min_zone": 6,
+        "trigger": "boss_defeated"
+      }
+    ],
+    "_regla": "Se evalúa al terminar una acción (tala o caza). Cae la siguiente carta si: la zona más honda abierta >= min_zone; pasaron min_gap_s desde la última; y (la puerta door_for ya se puede pagar salvo por la carta) o (se cumple trigger o fallback_earned, y las monedas ganadas desde que abrió la zona >= earned_in_zone x (1 ± earned_jitter)). Elegible: cae con chance_when_eligible por acción y seguro en la pity_actions-ésima.",
+    "_reparto": "Z1 1–3, Z2 4–6, Z3 7–9, Z4 10–12, Z5 13–14; la 15 al vencer al jefe"
+  },
+  "catch_up": {
+    "after_s": 120,
+    "discount_per_min": 0.1,
+    "max_discount": 0.3,
+    "applies_to": "todo menos combate",
+    "shown_as": "precio del círculo que baja con una hoja que cae"
+  }
 }

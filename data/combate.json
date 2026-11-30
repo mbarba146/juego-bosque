@@ -1,0 +1,439 @@
+{
+  "version": 1,
+  "escopeta": {
+    "capacidad": 2,
+    "municion_infinita": true,
+    "perdigones": 8,
+    "dispersion_total_grados": 24,
+    "jitter_grados": 1,
+    "dano_por_perdigon": 1.25,
+    "dano_pleno_hasta_px": 16,
+    "dano_min_desde_px": 72,
+    "dano_min_mult": 0.10,
+    "alcance_max_px": 112,
+    "cadencia_ms": 350,
+    "recarga_ms": 1100,
+    "recarga_auto_tras_ms": 1500,
+    "costo_stamina": 12.5,
+    "retroceso_px": 6,
+    "retroceso_ms": 100,
+    "bloqueo_tras_disparo_ms": 180,
+    "aim_assist_deg": 15,
+    "impacto": "hitscan"
+  },
+  "jugador": {
+    "vida": 100,
+    "stamina_max": 100,
+    "stamina_segmentos": 4,
+    "stamina_regen_por_s": 45,
+    "stamina_retraso_ms": 500,
+    "velocidad": 85,
+    "velocidad_disparando_mult": 0.6,
+    "rodada_distancia_px": 40,
+    "rodada_duracion_ms": 400,
+    "rodada_iframes_desde_ms": 40,
+    "rodada_iframes_hasta_ms": 360,
+    "rodada_recuperacion_ms": 150,
+    "rodada_costo": 25,
+    "esquiva_perfecta_ventana_ms": 120,
+    "esquiva_perfecta_stamina": 12.5,
+    "invulnerable_tras_golpe_ms": 700,
+    "empuje_golpe_px": 16,
+    "frascos": 2,
+    "frasco_cura": 40,
+    "frasco_animacion_ms": 1000,
+    "frasco_cura_en_ms": 600,
+    "frasco_velocidad_mult": 0.4,
+    "bufer_input_ms": 150,
+    "hitbox_radio_px": 5
+  },
+  "arena": {
+    "radio_px": 120,
+    "niebla_ancho_px": 16,
+    "niebla_empuje_px_s": 120,
+    "niebla_velocidad_mult": 0.5,
+    "lumbre": {
+      "x": 0,
+      "y": 0,
+      "radio_px": 10,
+      "solida": true,
+      "bloquea_perdigones": false
+    },
+    "mesa": {
+      "x": -64,
+      "y": -40,
+      "ancho_px": 40,
+      "alto_px": 20,
+      "solida": true,
+      "bloquea_perdigones": true
+    },
+    "tocones": [
+      {
+        "x": -64,
+        "y": -60,
+        "radio_px": 6
+      },
+      {
+        "x": -64,
+        "y": -20,
+        "radio_px": 6
+      }
+    ],
+    "entrada": {
+      "x": 0,
+      "y": 112
+    },
+    "jefe_inicio": {
+      "x": -64,
+      "y": -62
+    },
+    "jugador_inicio": {
+      "x": 0,
+      "y": 96
+    }
+  },
+  "jefe": {
+    "vida": 400,
+    "rayas": 20,
+    "vida_por_raya": 20,
+    "vida_fin_pelea": 20,
+    "rebrota": {
+      "sin_dano_ms": 6000,
+      "por_s": 2,
+      "solo_raya_actual": true
+    },
+    "antispam": {
+      "max_repeticiones_seguidas": 2,
+      "mult_peso_si_fue_el_ultimo": 0.5
+    },
+    "postura": {
+      "decae_tras_ms": 1500,
+      "decae_por_s": 10,
+      "mult_quemarropa": 1.5,
+      "quemarropa_px": 16,
+      "aturdimiento_ms": 2000,
+      "mult_dano_aturdido": 1.5,
+      "solo_en_recuperacion": true,
+      "mult_al_golpear_jugador": 0
+    },
+    "combos": {
+      "raices_a_abrazo_prob": 0.6,
+      "silla_a_abrazo_si_cerca_mesa_px": 30,
+      "fase2_prob_encadenar": 0.35,
+      "fase2_max_cadena": 2
+    },
+    "viento": {
+      "cada_ms": 8000,
+      "aviso_ms": 600,
+      "duracion_ms": 1500,
+      "empuje_px_s": 30,
+      "desvio_rodada_grados": 15
+    },
+    "fases": [
+      {
+        "id": 1,
+        "rotulo": "TU CASA",
+        "hasta_vida": 200,
+        "sprite_px": [
+          56,
+          64
+        ],
+        "hitbox_radio_px": 20,
+        "velocidad": 24,
+        "distancia_preferida_px": 50,
+        "hueco_neutral_ms": 700,
+        "combo_hueco_ms": 400,
+        "postura_max": 70,
+        "transicion_ms": 3000,
+        "ataques": [
+          {
+            "id": "abrazo",
+            "peso": 30,
+            "distancia_max_px": 72,
+            "telegraph_ms": 1200,
+            "activo_ms": 250,
+            "recuperacion_ms": 1400,
+            "dano": 60,
+            "area": {
+              "forma": "semicirculo",
+              "radio_px": 56,
+              "angulo_grados": 180
+            },
+            "esquiva_con": "rodar"
+          },
+          {
+            "id": "cobija",
+            "peso": 20,
+            "telegraph_ms": 900,
+            "activo_ms": 6000,
+            "recuperacion_ms": 800,
+            "dano": 0,
+            "area": {
+              "forma": "circulos",
+              "cantidad": 3,
+              "radio_px": 24,
+              "separacion_px": 44
+            },
+            "efecto": {
+              "velocidad_mult": 0.6,
+              "rodada_mult": 0.6,
+              "stamina_drenaje_por_s": 15,
+              "sin_regen": true,
+              "adormece_tras_ms": 1500,
+              "adormecido_ms": 500
+            },
+            "max_activas": 2,
+            "esquiva_con": "caminar"
+          },
+          {
+            "id": "raices",
+            "peso": 25,
+            "telegraph_ms": 850,
+            "activo_ms": 200,
+            "recuperacion_ms": 1000,
+            "dano": 43,
+            "area": {
+              "forma": "franja",
+              "largo_px": 64,
+              "ancho_px": 12,
+              "detras_del_jugador_px": 24
+            },
+            "muro_ms": 3000,
+            "esquiva_con": "rodar"
+          },
+          {
+            "id": "silla",
+            "peso": 25,
+            "distancia_max_px": 64,
+            "telegraph_ms": 800,
+            "activo_ms": 200,
+            "recuperacion_ms": 900,
+            "dano": 34,
+            "area": {
+              "forma": "cono",
+              "radio_px": 48,
+              "angulo_grados": 90
+            },
+            "empuje_px": 48,
+            "empuje_hacia": "mesa",
+            "esquiva_con": "rodar"
+          }
+        ],
+        "mult_dano_recibido": 1
+      },
+      {
+        "id": 2,
+        "rotulo": "NOSOTROS",
+        "hasta_vida": 100,
+        "sprite_px": [
+          32,
+          56
+        ],
+        "hitbox_radio_px": 12,
+        "velocidad": 70,
+        "distancia_preferida_px": 70,
+        "hueco_neutral_ms": 350,
+        "combo_hueco_ms": 250,
+        "postura_max": 50,
+        "transicion_ms": 3500,
+        "ataques": [
+          {
+            "id": "pinos",
+            "peso": 15,
+            "telegraph_ms": 700,
+            "activo_ms": 150,
+            "recuperacion_ms": 700,
+            "dano": 34,
+            "encadena": true,
+            "area": {
+              "forma": "circulos_en_linea",
+              "cantidad": 4,
+              "radio_px": 10,
+              "separacion_px": 22
+            },
+            "obstaculo_ms": 5000,
+            "esquiva_con": "caminar"
+          },
+          {
+            "id": "conejos",
+            "peso": 20,
+            "telegraph_ms": 500,
+            "activo_ms": 4000,
+            "recuperacion_ms": 900,
+            "dano": 14,
+            "encadena": true,
+            "area": {
+              "forma": "invocacion",
+              "cantidad": 5,
+              "velocidad_px_s": 70,
+              "zigzag_px": 12,
+              "vida_perdigones": 1,
+              "radio_px": 4
+            },
+            "esquiva_con": "caminar",
+            "intervalo_ms": 300
+          },
+          {
+            "id": "venados",
+            "peso": 20,
+            "telegraph_ms": 1000,
+            "activo_ms": 1200,
+            "recuperacion_ms": 1100,
+            "dano": 43,
+            "area": {
+              "forma": "franjas_paralelas",
+              "cantidad": 3,
+              "ancho_px": 20,
+              "hueco_px": 28,
+              "velocidad_px_s": 220
+            },
+            "esquiva_con": "rodar"
+          },
+          {
+            "id": "jabali",
+            "peso": 15,
+            "telegraph_ms": 800,
+            "activo_ms": 1000,
+            "recuperacion_ms": 900,
+            "dano": 43,
+            "encadena": true,
+            "area": {
+              "forma": "franja",
+              "ancho_px": 16,
+              "largo_px": 180,
+              "velocidad_px_s": 180
+            },
+            "giro_aviso_ms": 500,
+            "embestidas": 2,
+            "esquiva_con": "rodar",
+            "intervalo_ms": 500
+          },
+          {
+            "id": "zarpazo_oso",
+            "peso": 15,
+            "telegraph_ms": 1300,
+            "activo_ms": 250,
+            "recuperacion_ms": 1700,
+            "dano": 77,
+            "area": {
+              "forma": "cono",
+              "radio_px": 64,
+              "angulo_grados": 100
+            },
+            "esquiva_con": "rodar"
+          }
+        ],
+        "mult_dano_recibido": 1
+      },
+      {
+        "id": 3,
+        "rotulo": "",
+        "hasta_vida": 20,
+        "sprite_px": [
+          16,
+          20
+        ],
+        "hitbox_radio_px": 7,
+        "velocidad": 85,
+        "distancia_preferida_px": 28,
+        "hueco_neutral_ms": 500,
+        "combo_hueco_ms": 500,
+        "postura_max": 0,
+        "transicion_ms": 3500,
+        "ataques": [
+          {
+            "id": "hachazo",
+            "peso": 35,
+            "distancia_max_px": 40,
+            "telegraph_ms": 600,
+            "activo_ms": 150,
+            "recuperacion_ms": 750,
+            "dano": 34,
+            "area": {
+              "forma": "cono",
+              "radio_px": 26,
+              "angulo_grados": 120
+            },
+            "esquiva_con": "rodar"
+          },
+          {
+            "id": "conteo",
+            "peso": 35,
+            "telegraph_ms": 550,
+            "activo_ms": 150,
+            "recuperacion_ms": 1300,
+            "dano": 15,
+            "area": {
+              "forma": "cono",
+              "radio_px": 26,
+              "angulo_grados": 120
+            },
+            "golpes": 3,
+            "compas_ms": 650,
+            "avance_por_golpe_px": 16,
+            "esquiva_con": "rodar",
+            "intervalo_ms": 650
+          },
+          {
+            "id": "espejo_rodada",
+            "peso": 30,
+            "telegraph_ms": 550,
+            "activo_ms": 150,
+            "recuperacion_ms": 900,
+            "dano": 34,
+            "area": {
+              "forma": "cono",
+              "radio_px": 26,
+              "angulo_grados": 120
+            },
+            "rodada_px": 40,
+            "esquiva_con": "rodar"
+          },
+          {
+            "id": "contra_espejo",
+            "reactivo": true,
+            "peso": 0,
+            "telegraph_ms": 500,
+            "activo_ms": 150,
+            "recuperacion_ms": 700,
+            "dano": 34,
+            "area": {
+              "forma": "cono",
+              "radio_px": 26,
+              "angulo_grados": 120
+            },
+            "disparo_cerca_px": 56,
+            "enfriamiento_ms": 3000,
+            "esquiva_con": "rodar"
+          }
+        ],
+        "mult_dano_recibido": 1.6
+      }
+    ]
+  },
+  "mejoras": {
+    "vida": {
+      "niveles": 2,
+      "por_nivel": 25
+    },
+    "dano": {
+      "niveles": 2,
+      "por_nivel_mult": 0.12
+    },
+    "recarga": {
+      "niveles": 2,
+      "por_nivel_mult": 0.25
+    },
+    "frascos": {
+      "niveles": 2,
+      "por_nivel": 1
+    },
+    "recomendadas_al_ganar": 3,
+    "prioridad_sugerida": [
+      "vida",
+      "frascos",
+      "dano",
+      "recarga"
+    ]
+  }
+}

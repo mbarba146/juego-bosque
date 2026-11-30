@@ -1,6 +1,12 @@
-// HUD en HTML sobre el canvas (design/ux.md §0 y §1): monedas, carga, cartas y silencio.
+// HUD en HTML sobre el canvas (design/ux-v2.md §6): fila 1 fija (monedas, carga, cartas, pausa) y fila 2 contextual
+// (hora pico, combo, fila, empleados, arena; máximo dos a la vez). También: el cartel de hora pico, el indicador de
+// pausa con su cuenta de tres puntos (§1) y la celebración al abrir una zona (§3).
 // Texto nítido, env(safe-area-inset-*) en el CSS y botones reales de 44 pt.
-import { derive } from '../game/estado';
+import { arenaRemaining, arenaStatus, entryCost } from '../game/arena';
+import { totalCost } from '../game/mejoras';
+import { workingCount } from '../game/empleados';
+import { derive, dist } from '../game/estado';
+import { rushRemaining } from '../game/rush';
 import type { GameData, State } from '../game/tipos';
 import { ICONOS, icon } from './iconos';
 
@@ -12,14 +18,23 @@ export interface Hud {
   setMuted(muted: boolean): void;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   e.className = cls;
+  if (text !== undefined) e.textContent = text;
   parent?.appendChild(e);
   return e;
 }
 
-export function createHud(root: HTMLElement, total: number, onDiary: () => void, onMute: () => void): Hud {
+interface Callbacks {
+  onDiary(): void;
+  onPause(): void;
+  /** Un toque durante la celebración de una zona (para saltarla). */
+  onSkip(): void;
+}
+
+export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud {
+  const ui = data.layout.ui;
   const hud = el('div', 'hud', root);
 
   const coinsPill = el('div', 'pill', hud);
@@ -32,7 +47,8 @@ export function createHud(root: HTMLElement, total: number, onDiary: () => void,
   carryPill.setAttribute('role', 'status');
   carryPill.appendChild(icon(ICONOS.tronco, 2));
   const woodNum = el('span', 'num', carryPill);
-  carryPill.appendChild(icon(ICONOS.carne, 1));
+  const meatIcon = icon(ICONOS.carne, 1);
+  carryPill.appendChild(meatIcon);
   const meatNum = el('span', 'num', carryPill);
   const capNum = el('span', 'cap', carryPill);
 
@@ -42,13 +58,66 @@ export function createHud(root: HTMLElement, total: number, onDiary: () => void,
   const cardsNum = el('span', 'num', cardsBtn);
   const dot = el('i', 'dot', cardsBtn);
   dot.hidden = true;
-  cardsBtn.addEventListener('click', onDiary);
+  cardsBtn.addEventListener('click', cb.onDiary);
 
-  const muteBtn = el('button', 'pill btn sq', hud);
-  muteBtn.type = 'button';
-  muteBtn.addEventListener('click', onMute);
-  const muteIcon = icon(ICONOS.bocina, 2);
-  muteBtn.appendChild(muteIcon);
+  const pauseBtn = el('button', 'pill btn sq', hud);
+  pauseBtn.type = 'button';
+  pauseBtn.setAttribute('aria-label', 'Pausa');
+  pauseBtn.appendChild(icon(ICONOS.pausa, 2));
+  pauseBtn.addEventListener('click', cb.onPause);
+
+  // Fila 2: píldoras contextuales (máximo dos).
+  const row2 = el('div', 'hud2', root);
+  const rushPill = el('div', 'pill small rush', row2);
+  rushPill.appendChild(icon(ICONOS.campana, 2));
+  const rushTxt = el('span', 'num', rushPill);
+  const rushBar = el('span', 'bar', rushPill);
+  const rushFill = el('i', '', rushBar);
+  const comboPill = el('div', 'pill small combo', row2);
+  const comboTxt = el('span', 'num', comboPill);
+  const comboBar = el('span', 'bar', comboPill);
+  const comboFill = el('i', '', comboBar);
+  const queuePill = el('div', 'pill small', row2);
+  queuePill.appendChild(icon(ICONOS.persona, 2));
+  const queueTxt = el('span', 'num', queuePill);
+  const staffPill = el('div', 'pill small', row2);
+  staffPill.appendChild(icon(ICONOS.empleado, 2));
+  const staffTxt = el('span', 'num', staffPill);
+  const arenaPill = el('div', 'pill small', row2);
+  arenaPill.appendChild(icon(ICONOS.puerta, 2));
+  const arenaTxt = el('span', 'num', arenaPill);
+
+  // Cartel de la hora pico y su resumen.
+  const banner = el('div', 'banner', root);
+  banner.hidden = true;
+
+  // Indicador de pausa y cuenta de reanudar (tres puntos).
+  const pausePill = el('div', 'pause-pill', root);
+  pausePill.hidden = true;
+  pausePill.setAttribute('role', 'status');
+  const pauseIco = icon(ICONOS.pausa, 2);
+  pausePill.appendChild(pauseIco);
+  const pauseWord = el('span', '', pausePill, 'PAUSA');
+  const dots = el('span', 'dots', pausePill);
+  const dotEls = [0, 1, 2].map(() => el('i', '', dots));
+  dots.hidden = true;
+
+  // Celebración al abrir una zona.
+  const cine = el('div', 'cine', root);
+  cine.hidden = true;
+  el('div', 'cine-bar top', cine);
+  el('div', 'cine-bar bottom', cine);
+  const cineTitle = el('div', 'cine-title', cine);
+  const cineName = el('div', 'cine-name', cineTitle);
+  const cineSub = el('div', 'cine-sub', cineTitle);
+  const cineChips = el('div', 'cine-chips', cine);
+  el('div', 'cine-skip', cine, 'toca para saltar');
+  cine.addEventListener('pointerup', e => { e.preventDefault(); cb.onSkip(); });
+  const toast = el('div', 'toast', root);
+  toast.hidden = true;
+  let toastTimer = 0;
+  let lastZone = 0;
+  let wasZone = false;
 
   const live = el('div', 'sr-only', root);
   live.setAttribute('aria-live', 'polite');
@@ -56,36 +125,143 @@ export function createHud(root: HTMLElement, total: number, onDiary: () => void,
   const pills: Record<string, HTMLElement> = { coins: coinsPill, wood: carryPill, cards: cardsBtn };
   let lastCards = -1;
   let unread = false;
+  let resumeTotal = 0;
+  const seenPill = new Set<string>();
+  let lastPhase = '';
 
-  function setMutedIcon(muted: boolean): void {
-    const next = icon(muted ? ICONOS.bocinaMuda : ICONOS.bocina, 2);
-    muteBtn.replaceChild(next, muteBtn.firstChild as Node);
-    muteBtn.setAttribute('aria-label', muted ? 'Activar sonido' : 'Silenciar');
-    muteBtn.setAttribute('aria-pressed', String(muted));
+  const setText = (e: HTMLElement, t: string): void => { if (e.textContent !== t) e.textContent = t; };
+  const mmss = (s: number): string => `0:${String(Math.ceil(s)).padStart(2, '0')}`;
+
+  // Ícono de 16 px de cada ficha de "lo nuevo", elegido por palabra clave (ux-v2 §3.5).
+  function iconoDeFicha(f: string): string[] {
+    const t = f.toLowerCase();
+    if (/animal|jabal|oso/.test(t)) return ICONOS.conejo;
+    if (/carne/.test(t)) return ICONOS.carne;
+    if (/empleado|contrat/.test(t)) return ICONOS.empleado;
+    if (/rbol/.test(t)) return ICONOS.tronco;
+    return ICONOS.sobre;
   }
-  setMutedIcon(false);
+
+  function featureChips(zone: number): string[] {
+    return ui.zone_features[`zone_${zone}`] ?? [];
+  }
+
+  function updateCine(state: State): void {
+    const c = state.celebration;
+    const on = state.mode === 'zone' && c !== null;
+    cine.hidden = !on;
+    if (on && c) {
+      if (lastZone !== c.zone) {
+        lastZone = c.zone;
+        const z = data.balance.zones[`zone_${c.zone}`];
+        cineName.textContent = z.name.toUpperCase();
+        cineSub.textContent = `Zona ${c.zone} de 6`;
+        cineChips.textContent = '';
+        for (const f of featureChips(c.zone)) {
+          const chip = el('span', 'chip', cineChips);
+          chip.appendChild(icon(iconoDeFicha(f), 2));
+          chip.appendChild(document.createTextNode(f));
+        }
+      }
+      const t = c.t;
+      cineTitle.classList.toggle('on', t >= ui.zone_pan_end_s + 0.2 && t < ui.zone_hold_end_s);
+      [...cineChips.children].forEach((ch, i) => ch.classList.toggle('on', t >= ui.zone_hold_end_s - 1.2 + i * 0.15 && t < ui.zone_hold_end_s));
+      cine.classList.toggle('can-skip', t >= ui.zone_skip_guard_s);
+    }
+    // Al terminar (o saltar) la celebración, "lo nuevo" se queda 2,5 s como un aviso pequeño bajo el HUD.
+    if (wasZone && !on) {
+      toast.textContent = featureChips(lastZone).join(' · ');
+      toast.hidden = toast.textContent === '';
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { toast.hidden = true; }, ui.feature_toast_s * 1000);
+    }
+    wasZone = on;
+  }
 
   return {
     update(state, data) {
       const stats = derive(state, data);
-      const wood = state.carry.filter(i => i === 'wood').length;
+      const res = data.balance.resources;
+      const wood = state.carry.filter(i => res[i].category === 'firewood').length;
       const meat = state.carry.length - wood;
-      coinsNum.textContent = String(state.coins);
+      setText(coinsNum, String(state.coins));
       coinsPill.setAttribute('aria-label', `Monedas: ${state.coins}`);
-      woodNum.textContent = String(wood);
-      meatNum.textContent = String(meat);
-      capNum.textContent = `/${stats.capacity}`;
+      setText(woodNum, String(wood));
+      // La carga solo muestra carne cuando ya hay animales (ux-v2 §6.2: la Linde solo tiene leña).
+      const showMeat = state.world.deepest >= 2 || meat > 0;
+      meatIcon.hidden = !showMeat;
+      meatNum.hidden = !showMeat;
+      setText(meatNum, String(meat));
+      setText(capNum, `/${stats.capacity}`);
       carryPill.classList.toggle('full', state.carry.length >= stats.capacity);
-      carryPill.setAttribute('aria-label', `Carga: ${wood} madera, ${meat} carne, de ${stats.capacity}`);
+      carryPill.setAttribute('aria-label', `Carga: ${wood} leña, ${meat} carne, de ${stats.capacity}`);
       const found = state.cards.found.length;
-      cardsNum.textContent = `${found}/${total}`;
-      cardsBtn.setAttribute('aria-label', `Diario: ${found} de ${total} cartas`);
+      setText(cardsNum, `${found}/${ui.total_cards}`);
+      cardsBtn.setAttribute('aria-label', `Diario: ${found} de ${ui.total_cards} cartas`);
       if (found !== lastCards) {
-        if (lastCards >= 0) { unread = true; live.textContent = `Carta ${found} de ${total} encontrada`; }
+        if (lastCards >= 0) { unread = true; live.textContent = `Carta ${found} de ${ui.total_cards} encontrada`; }
         lastCards = found;
       }
       if (state.mode === 'diary') unread = false;
       dot.hidden = !unread;
+
+      // Fila 2, por prioridad: Arena > Hora pico > Combo > Fila > Empleados; máximo dos.
+      const cand: [string, HTMLElement, boolean][] = [];
+      const a = arenaStatus(state, data);
+      cand.push(['arena', arenaPill, a === 'payable' || a === 'open']);
+      cand.push(['rush', rushPill, state.rush.phase === 'warning' || state.rush.phase === 'active']);
+      cand.push(['combo', comboPill, state.combo.n >= 2]);
+      const q = state.customers.filter(c => c.phase !== 'leaving' && !c.scarf);
+      const far = dist(state.player.x, state.player.y, data.layout.counter.x, data.layout.counter.y) > 150;
+      cand.push(['queue', queuePill, far && q.length > 0]);
+      const staff = workingCount(state, data);
+      cand.push(['staff', staffPill, staff.total > 0]);
+      let shown = 0;
+      for (const [name, pill, want] of cand) {
+        const on = want && shown < 2;
+        if (on) shown++;
+        if (on && pill.hidden !== false && !seenPill.has(name)) {
+          seenPill.add(name);
+          pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
+        }
+        pill.hidden = !on;
+      }
+      const r = state.rush;
+      setText(rushTxt, r.phase === 'warning' ? '¡Hora pico!' : mmss(rushRemaining(state, data)));
+      rushFill.style.transform = `scaleX(${r.phase === 'active' ? 1 - r.t / data.balance.rush.duration_s : 1 - r.t / data.balance.rush.warning_s})`;
+      setText(comboTxt, `x${state.combo.n}`);
+      comboPill.classList.toggle('big', state.combo.n >= 5);
+      comboFill.style.transform = `scaleX(${Math.max(0, 1 - state.combo.t / data.balance.rush.combo.decay_s)})`;
+      setText(queueTxt, String(q.length));
+      queuePill.classList.toggle('alert', q.some(c => c.patience / c.patienceMax < ui.patience_critical));
+      setText(staffTxt, `${staff.working}/${staff.total}`);
+      // Píldora de la entrada: lo pagado de lo que cuesta (recursos reales, nunca monedas) o "Abierta".
+      setText(arenaTxt, a === 'open' ? 'Abierta' : `${totalCost(entryCost(state, data)) - arenaRemaining(state, data)}/${totalCost(entryCost(state, data))}`);
+
+      // Cartel de hora pico (1,5 s) y resumen (2,5 s).
+      let text = '';
+      if (r.phase === 'warning' && r.t < ui.banner_s) text = '¡HORA PICO!';
+      if (r.phase === 'summary' && r.last) text = `Atendiste ${r.last.served} · Propinas +${r.last.tips} · Mejor combo x${r.last.best}`;
+      banner.hidden = text === '';
+      setText(banner, text);
+      if (r.phase !== lastPhase) { lastPhase = r.phase; banner.classList.toggle('summary', r.phase === 'summary'); }
+
+      // Pausa: el mundo desaturado, "PAUSA" con ícono y, al reanudar, tres puntos que se llenan.
+      const paused = state.mode === 'card' || state.mode === 'diary' || state.mode === 'pause';
+      const resuming = state.mode === 'resume';
+      root.classList.toggle('paused', paused);
+      root.classList.toggle('modo-carta', state.mode === 'card');
+      pausePill.hidden = !(paused || resuming);
+      dots.hidden = !resuming;
+      pauseIco.hidden = resuming;
+      pauseWord.hidden = resuming;
+      if (resuming) {
+        resumeTotal = Math.max(resumeTotal, state.resumeT);
+        const done = Math.floor((1 - state.resumeT / (resumeTotal || 1)) * 3 + 1e-6);
+        dotEls.forEach((d, i) => d.classList.toggle('on', i < done));
+      } else resumeTotal = 0;
+      root.classList.toggle('in-zone', state.mode === 'zone');
+      updateCine(state);
     },
     pop(kind) {
       const p = pills[kind];
@@ -95,11 +271,14 @@ export function createHud(root: HTMLElement, total: number, onDiary: () => void,
       p.classList.add('pop');
     },
     coinTarget(gameScale) {
-      const r = coinIcon.getBoundingClientRect();
+      const rect = coinIcon.getBoundingClientRect();
       const world = root.querySelector('#world canvas')?.getBoundingClientRect();
-      if (!world || r.width === 0) return null;
-      return { x: (r.left + r.width / 2 - world.left) / gameScale, y: (r.top + r.height / 2 - world.top) / gameScale };
+      if (!world || rect.width === 0) return null;
+      return { x: (rect.left + rect.width / 2 - world.left) / gameScale, y: (rect.top + rect.height / 2 - world.top) / gameScale };
     },
-    setMuted: setMutedIcon,
+    setMuted(muted) {
+      pauseBtn.dataset.muted = String(muted);
+    },
   };
 }
+

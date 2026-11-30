@@ -1,116 +1,109 @@
 {
-  "_nota": "Geometria del mundo (px logicos, mundo de 360x1200) y ritmos que no son balance de economia. Esquema: ver src/game/tipos.ts (interfaz Layout). Posiciones = pies del sprite.",
-  "player": {
-    "start": [
-      170,
-      1118
-    ]
-  },
+  "_nota": "Geometría del mundo (px lógicos, mundo de 360x2400) y ritmos de interfaz que no son economía. Esquema: interfaz Layout en src/game/tipos.ts. Posiciones = pies del sprite. v2 (constructor 1): la base y el poste conservan su sitio de la maqueta, desplazados +1200 en y; cada zona tiene sus círculos de compra.",
+  "player": { "start": [170, 2318] },
   "counter": {
-    "x": 120,
-    "y": 1085,
-    "coin_x": 142,
-    "coin_y": 1072,
-    "meat_x": 106,
-    "meat_y": 1072,
-    "seller_x": 124,
-    "seller_y": 1074,
-    "stand_x": 130,
-    "stand_y": 1098
+    "x": 120, "y": 2285, "coin_x": 142, "coin_y": 2272, "meat_x": 106, "meat_y": 2272,
+    "seller_x": 124, "seller_y": 2274, "stand_x": 130, "stand_y": 2298,
+    "lenera_x": 80, "lenera_y": 2290,
+    "deposit_x": 104, "deposit_y": 2300,
+    "cashiers": [[152, 2276], [170, 2276]]
   },
-  "queue": {
-    "x0": 172,
-    "y": 1102,
-    "spacing": 14,
-    "spawn_x": 380,
-    "exit_x": 380,
-    "walk_speed": 40
-  },
-  "customers": {
-    "variants": 3,
-    "scarf_every": 6,
-    "scarf_first_index": 3,
-    "scarf_pause_s": 1.2
+  "queue": { "x0": 172, "y": 2302, "spacing": 14, "spawn_x": 380, "exit_x": 380, "walk_speed": 40 },
+  "customers": { "variants": 3, "scarf_every": 6, "scarf_first_index": 3, "scarf_pause_s": 1.2 },
+  "pole": {
+    "x": 52, "y": 2264, "groups": [5, 5, 5, 5], "mark_w": 1, "mark_h": 5, "mark_gap": 1, "group_gap": 3,
+    "pad_x": 2, "pad_top": 4, "pad_bottom": 3, "range": 34,
+    "text": "Veinte rayas.", "text_after": "Veinte inviernos.", "after_card": 6
   },
   "upgrade_circles": {
-    "mochila": [
-      96,
-      1160
-    ],
-    "hacha_hierro": [
-      168,
-      1172
-    ],
-    "vendedor": [
-      240,
-      1160
-    ],
-    "camino_z2": [
-      180,
-      826
-    ],
-    "botas": [
-      296,
-      1170
-    ],
-    "fila_larga": [
-      214,
-      1188
-    ]
+    "mochila": [80, 2356],
+    "hacha_hierro": [150, 2370],
+    "botas": [220, 2356],
+    "mochila_grande": [290, 2370],
+    "fila_larga": [110, 2392],
+    "letrero": [250, 2392],
+    "camino_z2": [180, 2024],
+    "camino_z3": [180, 1664],
+    "vendedor": [75, 1560],
+    "vendedor_2": [75, 1600],
+    "lenador": [145, 1540],
+    "lenador_2": [145, 1580],
+    "cazador": [215, 1540],
+    "cajera": [285, 1560],
+    "camino_z4": [180, 1364],
+    "hacha_acero": [100, 1296],
+    "cazador_2": [180, 1296],
+    "carretero": [260, 1296],
+    "botas_monte": [100, 1232],
+    "carreta": [180, 1232],
+    "ahumadero": [260, 1232],
+    "lenador_3": [100, 1168],
+    "camino_z5": [180, 984],
+    "escopeta": [260, 920],
+    "cajera_2": [100, 920],
+    "cazador_3": [180, 920],
+    "carretero_2": [100, 856],
+    "cuidar_1": [180, 856],
+    "recarga_1": [260, 856],
+    "vida_1": [100, 792],
+    "frasco_3": [180, 792],
+    "cuidar_2": [260, 792],
+    "vida_2": [100, 728],
+    "frasco_4": [180, 728],
+    "recarga_2": [260, 728],
+    "cabana": [236, 2330]
   },
-  "buy": {
-    "fill_s": 1.0,
-    "radius": 14
+  "buy": { "fill_s": 1.0, "radius": 14 },
+  "placement": { "margin_x": 28, "min_spacing": 34, "base_clear_y": 2240, "zone_top_margin": 24, "top_extra": 24, "tree_variants": 3, "max_tries": 60 },
+  "landmarks": {
+    "encino": [310, 890],
+    "drop_box": [316, 1338],
+    "drop_range": 34,
+    "arena_door": [180, 600],
+    "arena_circle": [180, 630],
+    "cabin_respawn": [236, 2352],
+    "arena_cross": { "dy": 6, "half_w": 24 },
+    "arena_sign_range": 150,
+    "conejo_madera": [92, 2312],
+    "liston": [206, 1180],
+    "reaccion_range": 30
   },
-  "placement": {
-    "margin_x": 28,
-    "min_spacing": 34,
-    "base_clear_y": 1040,
-    "zone_top_margin": 24,
-    "max_tries": 60
-  },
-  "first_rabbit": [
-    236,
-    1004
-  ],
-  "cards": {
-    "pickup_range": 14,
-    "drop_offset_y": 10
-  },
-  "guide": {
-    "idle_s": 8
-  },
-  "fence": {
-    "y": 800,
-    "top_y": 400
-  },
+  "cards": { "pickup_range": 14, "drop_offset_y": 10 },
+  "guide": { "idle_s": 8 },
+  "path": { "x": 172, "half_w": 12, "plaza_y": 2292 },
   "ui": {
-    "total_cards": 15,
-    "reset_hold_s": 1.5,
-    "card_close_guard_s": 0.4,
-    "type_cps": 45,
-    "type_pause_s": 0.15,
-    "save_interval_s": 10
+    "total_cards": 15, "reset_hold_s": 1.5, "card_close_guard_s": 0.4, "type_cps": 45, "type_pause_s": 0.15, "save_interval_s": 10,
+    "pause_resume_s": 0.6,
+    "arena_labels": { "disparar": "DISPARO", "rodar": "RODAR", "frasco": "Frasco" },
+    "wake_text_s": 4.0,
+    "victory_hold_ms": 1600,
+    "final": {
+      "creditos_s": 6,
+      "creditos": ["El bosque"],
+      "camina_px": 110,
+      "grupo_dx": 14,
+      "niebla_sur": [0.9, 0.75, 0.6, 0.45, 0.3, 0.15],
+      "copos": 60,
+      "tinte_alfa": 0.1,
+      "frase_cada_s": 20,
+      "frase_dura_s": 3
+    },
+    "zone_total_s": 4.0, "zone_skip_guard_s": 0.3, "zone_pan_start_s": 0.15, "zone_pan_end_s": 0.9,
+    "zone_hold_end_s": 2.9, "zone_return_end_s": 3.6, "zone_express_s": 0.25, "zone_post_s": 0.06, "zone_resume_s": 0.3,
+    "banner_s": 1.5, "summary_banner_s": 2.5, "feature_toast_s": 2.5,
+    "patience_warn": 0.5, "patience_critical": 0.25, "combo_coin_cap": 12,
+    "zone_features": {
+      "zone_2": ["Animales", "Carne"],
+      "zone_3": ["Empleados", "Contratar"],
+      "zone_4": ["Árboles nuevos", "Jabalí"],
+      "zone_5": ["Árbol antiguo", "Oso", "Escopeta"],
+      "zone_6": ["???"]
+    }
   },
-  "pole": {
-    "x": 52,
-    "y": 1064,
-    "groups": [
-      5,
-      5,
-      5,
-      5
-    ],
-    "mark_w": 1,
-    "mark_h": 5,
-    "mark_gap": 1,
-    "group_gap": 3,
-    "pad_x": 2,
-    "pad_top": 4,
-    "pad_bottom": 3,
-    "range": 34,
-    "text": "Veinte rayas.",
-    "text_after": "Veinte inviernos.",
-    "after_card": 6
+  "zone_look": {
+    "fog": [0, 0, 0.04, 0.10, 0.22, 0],
+    "vignette": [0, 0, 0, 0.15, 0.30, 0.20],
+    "veil": [0.05, 0.08, 0, 0, 0, 0],
+    "blend_px": 32
   }
 }

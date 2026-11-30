@@ -1,0 +1,30 @@
+/* Integración de la arena con el mundo: letrero del portón, texto de despertar y el modo arena de la página. */
+#app.en-arena .hud, #app.en-arena .hud2, #app.en-arena .banner, #app.en-arena .toast, #app.en-arena .pause-pill,
+#app.en-arena .letrero-puerta, #app.en-arena .despertar { display: none; }
+#app.en-arena .joy-ghost { left: calc(25% - 56px); }
+#app .joy-zone.joy-izquierda { right: calc(100% - 207px); top: 60%; }
+
+.letrero-puerta {
+  position: absolute; z-index: 6; left: 0; top: 0; max-width: 240px; box-sizing: border-box; padding: 8px 12px;
+  background: rgba(59, 36, 51, 0.88); color: #fbecc8; border: 2px solid #1a1220; border-radius: 6px;
+  font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; pointer-events: none;
+}
+.letrero-puerta[hidden], .letrero-puerta [hidden] { display: none; }
+.letrero-inscripcion { font: italic 700 14px/1.35 Georgia, 'Times New Roman', serif; }
+.letrero-linea { margin-top: 4px; }
+.letrero-linea[data-torcido="1"] { transform: rotate(-1.5deg); letter-spacing: 0.4px; }
+.letrero-linea[data-torcido="2"] { transform: rotate(-3deg) skewX(-6deg); letter-spacing: 0.8px; font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.letrero-rayas { margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.raya-manojo, .raya-sueltas { position: relative; display: inline-flex; gap: 3px; }
+.raya { display: block; width: 2px; height: 14px; background: #fbecc8; }
+.raya-manojo::after {
+  content: ''; position: absolute; left: -2px; right: -2px; top: 6px; height: 2px; background: #fbecc8; transform: rotate(-24deg);
+}
+
+.despertar {
+  position: absolute; z-index: 7; left: 50%; top: 30%; transform: translateX(-50%); max-width: 280px; padding: 10px 14px;
+  background: rgba(59, 36, 51, 0.9); color: #fbecc8; border-radius: 8px; text-align: center; pointer-events: none;
+  font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; opacity: 0; transition: opacity 0.6s;
+}
+.despertar.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .despertar { transition: none; } }
