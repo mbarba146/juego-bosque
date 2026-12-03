@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "zona": 5,
+  "monte": {
+    "histeresis_px": 24,
+    "franja_osos": {
+      "y_min": 672,
+      "y_max": 900
+    },
+    "vida_regen_por_s": 5,
+    "vida_regen_tras_ms": 5000,
+    "vida_regen_fuera_por_s": 25,
+    "golpe_cancela_recarga": true,
+    "tala_bloqueada_ms": 300,
+    "tronco_radio_px": 9,
+    "tronco_dy": -4,
+    "fuera_de_franja_suelta_ms": 1500,
+    "margen_lateral_px": 8,
+    "aviso_entrada_ms": 2500
+  },
+  "caida": {
+    "porcentaje_monedas": 0.15,
+    "tope_monedas": 300,
+    "pierde_carga": true,
+    "pantalla_s": 3.2,
+    "saltable_desde_s": 1
+  },
+  "botin": {
+    "radio_px": 36,
+    "cada_ms": 80,
+    "dura_s": 90,
+    "parpadea_s": 10
+  },
+  "ventisca": {
+    "calma_s": [
+      18,
+      26
+    ],
+    "aviso_s": 2,
+    "racha_s": 6,
+    "velo_alfa": 0.6,
+    "claro_px": 72,
+    "copos_calma": 24,
+    "copos_racha": 120,
+    "vel_copos_calma": 20,
+    "vel_copos_racha": 220,
+    "afecta_deteccion": true,
+    "empuje_px_s": 0
+  },
+  "tipos": {
+    "pardo": {
+      "vida": 110,
+      "hitbox_radio_px": 11,
+      "cuerpo_radio_px": 9,
+      "vel_deambular": 18,
+      "vel_acecho": 52,
+      "vel_retirada": 65,
+      "vel_volver": 60,
+      "giro_grados_s": 160,
+      "deteccion_px": 95,
+      "deteccion_ventisca_px": 55,
+      "soltar_px": 150,
+      "correa_px": 190,
+      "alerta_ms": 900,
+      "alerta_por_disparo_ms": 400,
+      "furia_ms": 800,
+      "retirada_ms": 2500,
+      "piel_mult": 0.25,
+      "furia_bajo": 0.5,
+      "furia_acecho_mult": 0.6,
+      "retirada_bajo": 0.25,
+      "volver_regen_tras_ms": 2000,
+      "volver_regen_por_s": 15,
+      "pausa_deambular_ms": [
+        1000,
+        3000
+      ],
+      "carne": 4,
+      "respawn_s": 75,
+      "escala_dibujo": 1
+    },
+    "cano": {
+      "vida": 180,
+      "hitbox_radio_px": 13,
+      "cuerpo_radio_px": 11,
+      "vel_deambular": 16,
+      "vel_acecho": 58,
+      "vel_retirada": 65,
+      "vel_volver": 60,
+      "giro_grados_s": 190,
+      "deteccion_px": 105,
+      "deteccion_ventisca_px": 60,
+      "soltar_px": 160,
+      "correa_px": 190,
+      "alerta_ms": 900,
+      "alerta_por_disparo_ms": 400,
+      "furia_ms": 800,
+      "retirada_ms": 0,
+      "piel_mult": 0.25,
+      "furia_bajo": 0.5,
+      "furia_acecho_mult": 0.6,
+      "retirada_bajo": 0,
+      "volver_regen_tras_ms": 2000,
+      "volver_regen_por_s": 15,
+      "pausa_deambular_ms": [
+        1000,
+        3000
+      ],
+      "carne": 8,
+      "respawn_s": 150,
+      "escala_dibujo": 1.15
+    }
+  },
+  "individuos": [
+    {
+      "id": "pardo_a",
+      "tipo": "pardo",
+      "guarida": [
+        84,
+        842
+      ],
+      "radio_px": 58,
+      "peso_embestida": 3,
+      "peso_zarpazo": 1,
+      "distancia_preferida_px": 75,
+      "acecho_ms": [
+        490,
+        1050
+      ],
+      "zarpazo_doble": "nunca",
+      "embestida_doble": "nunca",
+      "aspecto": "claro",
+      "peso_salto": 1,
+      "salto_enfriamiento_ms": 2000
+    },
+    {
+      "id": "pardo_b",
+      "tipo": "pardo",
+      "guarida": [
+        286,
+        790
+      ],
+      "radio_px": 58,
+      "peso_embestida": 1,
+      "peso_zarpazo": 3,
+      "distancia_preferida_px": 30,
+      "acecho_ms": [
+        350,
+        770
+      ],
+      "zarpazo_doble": "furia",
+      "embestida_doble": "nunca",
+      "aspecto": "oscuro",
+      "peso_salto": 2,
+      "salto_enfriamiento_ms": 1500
+    },
+    {
+      "id": "cano",
+      "tipo": "cano",
+      "guarida": [
+        96,
+        716
+      ],
+      "radio_px": 50,
+      "peso_embestida": 2,
+      "peso_zarpazo": 2,
+      "distancia_preferida_px": 50,
+      "acecho_ms": [
+        315,
+        700
+      ],
+      "zarpazo_doble": "siempre",
+      "embestida_doble": "siempre",
+      "aspecto": "cano",
+      "peso_salto": 1,
+      "salto_enfriamiento_ms": 3000
+    }
+  ],
+  "ataques": {
+    "zarpazo": {
+      "usar_hasta_px": 40,
+      "aviso_ms": 550,
+      "activo_ms": 120,
+      "recuperacion_ms": 700,
+      "cono_grados": 110,
+      "radio_px": 32,
+      "paso_px": 12,
+      "dano": 27,
+      "empuje_px": 16,
+      "doble": {
+        "aviso_ms": 380,
+        "giro_max_grados": 90,
+        "recuperacion_ms": 850
+      }
+    },
+    "embestida": {
+      "usar_desde_px": 55,
+      "usar_hasta_px": 135,
+      "aviso_ms": 800,
+      "fija_en_ms": 500,
+      "vel_px_s": 240,
+      "largo_px": 150,
+      "ancho_px": 22,
+      "dano": 42,
+      "empuje_px": 26,
+      "recuperacion_ms": 1100,
+      "aturdido_por_choque_ms": 1600,
+      "doble": {
+        "derrape_ms": 450,
+        "aviso_ms": 600,
+        "fija_en_ms": 400,
+        "recuperacion_ms": 1300
+      }
+    },
+    "aplastar": {
+      "pegado_px": 30,
+      "forzado_px": 60,
+      "pegado_ms": 1100,
+      "disparos_pegados": 2,
+      "disparo_pegado_px": 16,
+      "aviso_ms": 750,
+      "activo_ms": 120,
+      "recuperacion_ms": 900,
+      "radio_px": {
+        "pardo": 40,
+        "cano": 48
+      },
+      "dano": {
+        "pardo": 37,
+        "cano": 45
+      },
+      "empuje_px": 34,
+      "derribo_ms": 0
+    },
+    "salto": {
+      "usar_desde_px": 40,
+      "usar_hasta_px": 60,
+      "aviso_ms": 600,
+      "vuelo_ms": 100,
+      "alto_px": 12,
+      "recuperacion_ms": 1000,
+      "radio_px": {
+        "pardo": 60,
+        "cano": 60
+      },
+      "dano": {
+        "pardo": 30,
+        "cano": 36
+      },
+      "empuje_px": 24
+    },
+    "max_repeticiones": 2
+  },
+  "acecho": {
+    "reintento_ms": 1500,
+    "margen_zarpazo_px": 8,
+    "margen_embestida_px": 15,
+    "tolerancia_px": 4,
+    "retroceso_mult": 0.8,
+    "orbita_mult": 0.5
+  },
+  "sonido": {
+    "lleno_px": 100,
+    "silencio_px": 260
+  }
+}

@@ -1,0 +1,542 @@
+[
+ {
+  "perfil": "perfecto",
+  "semilla": 1,
+  "resultado": "victoria",
+  "tMs": 60083.333,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 2,
+  "resultado": "victoria",
+  "tMs": 66116.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 3,
+  "resultado": "victoria",
+  "tMs": 58466.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 4,
+  "resultado": "victoria",
+  "tMs": 63600,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 5,
+  "resultado": "victoria",
+  "tMs": 58566.667,
+  "vidaJugador": 85,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 6,
+  "resultado": "victoria",
+  "tMs": 64783.333,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 7,
+  "resultado": "victoria",
+  "tMs": 62666.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 8,
+  "resultado": "victoria",
+  "tMs": 58583.333,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 9,
+  "resultado": "victoria",
+  "tMs": 63483.333,
+  "vidaJugador": 85,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 10,
+  "resultado": "victoria",
+  "tMs": 60800,
+  "vidaJugador": 66,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 11,
+  "resultado": "victoria",
+  "tMs": 60683.333,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 12,
+  "resultado": "victoria",
+  "tMs": 58766.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 13,
+  "resultado": "victoria",
+  "tMs": 63116.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 14,
+  "resultado": "victoria",
+  "tMs": 60400,
+  "vidaJugador": 51,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 15,
+  "resultado": "victoria",
+  "tMs": 57516.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 16,
+  "resultado": "victoria",
+  "tMs": 65350,
+  "vidaJugador": 85,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 17,
+  "resultado": "victoria",
+  "tMs": 69216.667,
+  "vidaJugador": 86,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 18,
+  "resultado": "victoria",
+  "tMs": 62666.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 19,
+  "resultado": "victoria",
+  "tMs": 70483.333,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "perfecto",
+  "semilla": 20,
+  "resultado": "victoria",
+  "tMs": 63716.667,
+  "vidaJugador": 66,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 1,
+  "resultado": "caida",
+  "tMs": 28033.333,
+  "vidaJugador": 0,
+  "vidaJefe": 184.63626,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 2,
+  "resultado": "victoria",
+  "tMs": 66616.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 3,
+  "resultado": "victoria",
+  "tMs": 66866.667,
+  "vidaJugador": 51,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 4,
+  "resultado": "victoria",
+  "tMs": 66816.667,
+  "vidaJugador": 85,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 5,
+  "resultado": "victoria",
+  "tMs": 77866.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 6,
+  "resultado": "victoria",
+  "tMs": 65016.667,
+  "vidaJugador": 86,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 7,
+  "resultado": "caida",
+  "tMs": 40500,
+  "vidaJugador": 0,
+  "vidaJefe": 105.932228,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 8,
+  "resultado": "caida",
+  "tMs": 37033.333,
+  "vidaJugador": 0,
+  "vidaJefe": 149.75448,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 9,
+  "resultado": "victoria",
+  "tMs": 61916.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 10,
+  "resultado": "victoria",
+  "tMs": 69833.333,
+  "vidaJugador": 74,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 11,
+  "resultado": "victoria",
+  "tMs": 72600,
+  "vidaJugador": 82,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 12,
+  "resultado": "victoria",
+  "tMs": 73800,
+  "vidaJugador": 48,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 13,
+  "resultado": "victoria",
+  "tMs": 65083.333,
+  "vidaJugador": 57,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 14,
+  "resultado": "victoria",
+  "tMs": 61666.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 15,
+  "resultado": "victoria",
+  "tMs": 62316.667,
+  "vidaJugador": 85,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 16,
+  "resultado": "victoria",
+  "tMs": 65633.333,
+  "vidaJugador": 66,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 17,
+  "resultado": "victoria",
+  "tMs": 65233.333,
+  "vidaJugador": 57,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 18,
+  "resultado": "victoria",
+  "tMs": 66550,
+  "vidaJugador": 66,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 19,
+  "resultado": "caida",
+  "tMs": 47600,
+  "vidaJugador": 0,
+  "vidaJefe": 136.630635,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "bueno",
+  "semilla": 20,
+  "resultado": "victoria",
+  "tMs": 62716.667,
+  "vidaJugador": 100,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "novato",
+  "semilla": 1,
+  "resultado": "caida",
+  "tMs": 55183.333,
+  "vidaJugador": 0,
+  "vidaJefe": 191.150218,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 2,
+  "resultado": "caida",
+  "tMs": 66150,
+  "vidaJugador": 0,
+  "vidaJefe": 158.528397,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 3,
+  "resultado": "caida",
+  "tMs": 108816.667,
+  "vidaJugador": 0,
+  "vidaJefe": 53.864026,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "novato",
+  "semilla": 4,
+  "resultado": "victoria",
+  "tMs": 122650,
+  "vidaJugador": 63,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "novato",
+  "semilla": 5,
+  "resultado": "caida",
+  "tMs": 62750,
+  "vidaJugador": 0,
+  "vidaJefe": 167.503242,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 6,
+  "resultado": "victoria",
+  "tMs": 118233.333,
+  "vidaJugador": 11,
+  "vidaJefe": 20,
+  "faseFinal": 3
+ },
+ {
+  "perfil": "novato",
+  "semilla": 7,
+  "resultado": "caida",
+  "tMs": 61966.667,
+  "vidaJugador": 0,
+  "vidaJefe": 160.051823,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 8,
+  "resultado": "caida",
+  "tMs": 61516.667,
+  "vidaJugador": 0,
+  "vidaJefe": 171.365216,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 9,
+  "resultado": "caida",
+  "tMs": 75950,
+  "vidaJugador": 0,
+  "vidaJefe": 129.277582,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 10,
+  "resultado": "caida",
+  "tMs": 26433.333,
+  "vidaJugador": 0,
+  "vidaJefe": 298.491907,
+  "faseFinal": 1
+ },
+ {
+  "perfil": "novato",
+  "semilla": 11,
+  "resultado": "caida",
+  "tMs": 57783.333,
+  "vidaJugador": 0,
+  "vidaJefe": 183.681245,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 12,
+  "resultado": "caida",
+  "tMs": 72300,
+  "vidaJugador": 0,
+  "vidaJefe": 132.719478,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 13,
+  "resultado": "caida",
+  "tMs": 74766.667,
+  "vidaJugador": 0,
+  "vidaJefe": 124.036243,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 14,
+  "resultado": "caida",
+  "tMs": 68233.333,
+  "vidaJugador": 0,
+  "vidaJefe": 152.252297,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 15,
+  "resultado": "caida",
+  "tMs": 75333.333,
+  "vidaJugador": 0,
+  "vidaJefe": 112.527703,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 16,
+  "resultado": "caida",
+  "tMs": 79516.667,
+  "vidaJugador": 0,
+  "vidaJefe": 140.68894,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 17,
+  "resultado": "caida",
+  "tMs": 56966.667,
+  "vidaJugador": 0,
+  "vidaJefe": 180.242164,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 18,
+  "resultado": "caida",
+  "tMs": 52133.333,
+  "vidaJugador": 0,
+  "vidaJefe": 215.699305,
+  "faseFinal": 1
+ },
+ {
+  "perfil": "novato",
+  "semilla": 19,
+  "resultado": "caida",
+  "tMs": 62150,
+  "vidaJugador": 0,
+  "vidaJefe": 168.566042,
+  "faseFinal": 2
+ },
+ {
+  "perfil": "novato",
+  "semilla": 20,
+  "resultado": "caida",
+  "tMs": 76750,
+  "vidaJugador": 0,
+  "vidaJefe": 158.074915,
+  "faseFinal": 2
+ }
+]

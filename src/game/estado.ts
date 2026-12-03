@@ -1,5 +1,7 @@
 // Estado inicial y utilidades compartidas de la lógica (economia-v2, ux-v2).
+import { piesOcupados, reservas } from './estructuras';
 import { NO_RESERVE, sellableCount, type Reserve } from './almacen';
+import { crearMonte } from './osos/inicial';
 import { rand } from './rules';
 import type { Animal, Category, Customer, GameData, Item, Progress, State, Stats, Tree } from './tipos';
 
@@ -134,20 +136,22 @@ export function makeCustomer(state: State, data: GameData, x: number, phase: Cus
   };
 }
 
-function placeSpots(state: State, data: GameData, zoneKey: string, kinds: [string, number][], taken: [number, number][]): [string, number, number][] {
+export function placeSpots(state: State, data: GameData, zoneKey: string, kinds: [string, number][], taken: [number, number][]): [string, number, number][] {
   const z = data.balance.zones[zoneKey];
   const pl = data.layout.placement;
   const top = z.y_min + pl.zone_top_margin + pl.top_extra;
   const bottom = z.y_max >= data.balance.world.height ? pl.base_clear_y : z.y_max - pl.zone_top_margin;
   const out: [string, number, number][] = [];
+  const vedadoArbol = reservas(data), vedadoAnimal = reservas(data, false);
   for (const [kind, n] of kinds) {
+    const vedado = kind in data.balance.trees ? vedadoArbol : vedadoAnimal;
     for (let i = 0; i < n; i++) {
       let x = 0;
       let y = 0;
       for (let tries = 0; tries < pl.max_tries; tries++) {
         x = Math.round(pl.margin_x + rand(state) * (data.balance.world.width - 2 * pl.margin_x));
         y = Math.round(top + rand(state) * (bottom - top));
-        if (taken.every(([tx, ty]) => dist(tx, ty, x, y) >= pl.min_spacing)) break;
+        if (taken.every(([tx, ty]) => dist(tx, ty, x, y) >= pl.min_spacing) && !vedado.some(r => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1)) break;
       }
       taken.push([x, y]);
       out.push([kind, x, y]);
@@ -178,6 +182,7 @@ export function newState(data: GameData, seed: number): State {
     sinceBuyT: 0,
     employees: [], nextEmployeeId: 1, dropBox: [],
     arena: { paid: false, progress: emptyProgress(), deaths: 0, inside: false, won: false, cabinAt: null, terminado: false },
+    monte: crearMonte(data),
     celebration: null,
     final: null,
     idleT: 0,
@@ -193,20 +198,21 @@ export function newState(data: GameData, seed: number): State {
   const lay = data.layout;
   const taken: [number, number][] = [[lay.counter.x, lay.counter.y], lay.landmarks.drop_box, lay.landmarks.encino, lay.landmarks.arena_circle];
   for (const p of Object.values(lay.upgrade_circles)) taken.push(p);
+  taken.push(...piesOcupados(data)); // ningún árbol ni animal nace donde va una estructura (B6)
   let animalId = 1;
   let treeId = 1;
   for (const zoneKey of Object.keys(b.zones).sort()) {
     const z = b.zones[zoneKey];
     const zn = zoneNumber(zoneKey);
     const trees = Object.entries(z.trees).map(([k, n]): [string, number] => [k, n]);
-    // El encino marcado (la escopeta cuelga de él) tiene sitio fijo: el primer árbol antiguo.
-    const fixedAncient = zn === lastWalkZone(data) && (z.trees.ancient ?? 0) > 0;
-    if (fixedAncient) {
+    // Los árboles antiguos de la zona de los osos tienen sitio fijo (cada uno en el territorio de un oso): landmarks.antiguos.
+    const fixedAncient = zn === data.osos.zona ? lay.landmarks.antiguos.slice(0, z.trees.ancient ?? 0) : [];
+    if (fixedAncient.length > 0) {
       const t = trees.find(([k]) => k === 'ancient');
-      if (t) t[1]--;
+      if (t) t[1] -= fixedAncient.length;
     }
     const spots = placeSpots(state, data, zoneKey, [...trees, ...Object.entries(z.animals)], taken);
-    if (fixedAncient) spots.unshift(['ancient', lay.landmarks.encino[0], lay.landmarks.encino[1]]);
+    spots.unshift(...fixedAncient.map(([x, y]): [string, number, number] => ['ancient', x, y]));
     for (const [kind, x, y] of spots) {
       if (kind in b.trees) {
         state.trees.push({

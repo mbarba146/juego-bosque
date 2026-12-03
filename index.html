@@ -73,6 +73,17 @@
   .pill.rush { border-color: var(--oro); }
   .pill.combo.big { border-color: var(--oro); font-size: 18px; }
   .pill.alert { border-color: #e8554a; animation: blink 0.8s ease-in-out infinite; }
+  /* Tira de la tienda (plan-v3 §1b): primera de la fila 2, sin toques, nunca solo color */
+  .pill.tira { min-height: 28px; max-width: 200px; flex-shrink: 0; white-space: nowrap; gap: 3px; padding: 0 6px; font-size: 15px; pointer-events: none; }
+  .pill.tira .sep { width: 2px; align-self: stretch; margin: 5px 2px; background: rgba(251, 236, 200, 0.4); }
+  .pill.tira .falta { display: inline-flex; align-items: center; gap: 1px; }
+  .pill.tira .falta[hidden], .pill.tira .ok[hidden], .pill.tira .bang[hidden] { display: none; }
+  .pill.tira .num.pop { display: inline-block; animation: pop 0.15s ease-out; }
+  .pill.tira[data-nivel='ok'] { opacity: 0.7; }
+  .pill.tira[data-nivel='falta'] { border-color: var(--crema); }
+  .pill.tira[data-nivel='urge'] { border-color: #f0a830; }
+  .pill.tira[data-nivel='critico'] { border-color: #e8554a; animation: blink 0.8s ease-in-out infinite; }
+  .pill.tira .bang { font-weight: 800; }
   .banner {
     position: absolute; z-index: 6; left: 50%; top: 22%; transform: translateX(-50%); pointer-events: none;
     padding: 10px 18px; background: var(--oro); color: var(--tinta); border: 3px solid var(--tinta); border-radius: 6px;
@@ -133,9 +144,9 @@
   .voz-bosque .paper-title { border-color: #8fa3b0; }
   .voz-tu .paper { font-style: italic; }
   .voz-tu .paper-title { font-style: normal; }
-  /* Tu letra con los años: la prisa de las primeras y la mejor letra de las últimas. */
-  [data-card="1"] .paper-body, [data-card="2"] .paper-body { letter-spacing: 0.03em; transform: rotate(-0.6deg); }
-  [data-card="14"] .paper-body, [data-card="15"] .paper-body { font-size: 19px; line-height: 1.6; }
+  /* La letra de Lucía cambia con los años: la 15 la escribió a los 7 (grande e irregular); la 1 es como las demás suyas. */
+  [data-card="14"] .paper-body { font-size: 19px; line-height: 1.6; }
+  [data-card="15"] .paper-body { font: 20px/1.5 "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive; letter-spacing: 0.03em; word-spacing: 0.1em; transform: rotate(0.9deg); }
   /* Hojas que caen por fuera del papel mientras se lee una carta del bosque o una imitada. */
   .leaves { display: none; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
   .hojas .leaves { display: block; }
@@ -226,7 +237,7 @@
   @media (prefers-reduced-motion: reduce) {
     .leaves i { animation: none; top: 30%; }
     .pill.pop, .paper, .joy-ghost { animation: none; }
-    .title-tap, .paper-hint, .pill.alert, .banner { animation: none; }
+    .title-tap, .paper-hint, .pill.alert, .banner, .pill.tira, .pill.tira .num.pop { animation: none; }
     .chip, .cine-title, #world canvas { transition: none; }
   }
 </style>

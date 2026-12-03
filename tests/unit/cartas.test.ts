@@ -4,6 +4,7 @@ import {
   beginResume, closeCard, doorPayable, pickupCard, readCards, registerAction,
 } from '../../src/game/cartas';
 import { poleMarks, poleSize, poleText } from '../../src/game/poste';
+import { textos } from '../../src/game/narrativa/textos';
 import { allSprites } from '../../src/render/sprites';
 import { rayasSegmentos } from '../../src/ui/rayas';
 import { bought, data, emptyState, run, stand, waiting } from './ayuda';
@@ -257,18 +258,25 @@ describe('poste', () => {
     expect(blobs).toBe(20);
   });
 
-  it('dice "Veinte rayas." al acercarse, nada de lejos y "Veinte inviernos." solo tras LEER la carta 6', () => {
+  it('dice lo de hoy al acercarse, nada de lejos y el texto nuevo solo tras LEER la carta de las rayas del poste (la 4)', () => {
     const s = emptyState();
+    expect(p.after_card).toBe(4);
     s.player.x = p.x + p.range + 20; s.player.y = p.y;
     expect(poleText(s, data)).toBeNull();
     s.player.x = p.x + 5;
     expect(poleText(s, data)).toBe(p.text);
-    s.cards.found = [1, 2, 3, 4, 5, 6];
-    s.cards.open = 6; // la tiene abierta: aún no la leyó
+    s.cards.found = Array.from({ length: p.after_card }, (_, i) => i + 1);
+    s.cards.open = p.after_card; // la tiene abierta: aún no la leyó
     expect(poleText(s, data)).toBe(p.text);
     s.mode = 'card';
     closeCard(s, data);
     expect(poleText(s, data)).toBe(p.text_after);
+  });
+
+  it('el poste del layout dice lo mismo que las etapas del poste de textos.json', () => {
+    const e = textos().objetos.poste.etapas;
+    expect([p.text, p.text_after]).toEqual(e.map(x => x.texto));
+    expect(p.after_card).toBe(e[1].carta);
   });
 });
 

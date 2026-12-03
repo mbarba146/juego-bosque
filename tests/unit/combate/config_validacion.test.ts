@@ -131,4 +131,31 @@ describe('historial y mejoras', () => {
   it('crearCombate inicializa ext', () => {
     expect(crearCombate(cfg, { vida: 0, dano: 0, recarga: 0, frascos: 0 }, 1).jefe.ext).toBeDefined();
   });
+  it('ningún aviso de ataque queda bajo 500 ms (telegraph, giro del jabalí, compás del conteo, viento)', () => {
+    const MIN = 500;
+    for (const f of datos.jefe.fases) for (const a of f.ataques as Rec[]) {
+      expect(a.telegraph_ms, `${a.id}.telegraph_ms`).toBeGreaterThanOrEqual(MIN);
+      if ('giro_aviso_ms' in a) expect(a.giro_aviso_ms, `${a.id}.giro_aviso_ms`).toBeGreaterThanOrEqual(MIN);
+      if ('compas_ms' in a) expect(a.compas_ms - a.activo_ms, `${a.id}.compas`).toBeGreaterThanOrEqual(MIN);
+    }
+    expect(datos.jefe.viento.aviso_ms).toBeGreaterThanOrEqual(MIN);
+    expect(() => cargarConfig(roto((d) => { ataque(d, 'jabali').giro_aviso_ms = 499; }))).toThrow(/jabali.*giro_aviso_ms/);
+    expect(() => cargarConfig(roto((d) => { const c = ataque(d, 'conteo'); c.compas_ms = c.activo_ms + 499; }))).toThrow(/conteo.*compas_ms/);
+    expect(() => cargarConfig(roto((d) => { d.jefe.viento.aviso_ms = 499; }))).toThrow(/viento\.aviso_ms/);
+  });
+
+  it('arena sin sólidos: acepta tocones vacíos y exige el bloque de rendición bien formado', () => {
+    expect(() => cargarConfig(roto((d) => { d.arena.tocones = []; }))).not.toThrow();
+    expect(() => cargarConfig(roto((d) => { delete d.arena.tocones; }))).toThrow(/tocones/);
+    expect(() => cargarConfig(roto((d) => { delete d.jefe.rendicion; }))).toThrow(/rendicion/);
+    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.lineas = 0; }))).toThrow(/lineas/);
+    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.lineas = 2.5; }))).toThrow(/lineas/);
+    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.linea_cada_ms = 0; }))).toThrow(/linea_cada_ms/);
+    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.vel_mult = -1; }))).toThrow(/vel_mult/);
+  });
+
+  it('combos.silla_fuerza debe ser un ataque de la fase 1', () => {
+    expect(() => cargarConfig(roto((d) => { d.jefe.combos.silla_fuerza = 'pinos'; }))).toThrow(/silla_fuerza/);
+    expect(() => cargarConfig(roto((d) => { delete d.jefe.combos.silla_a_abrazo_si_cerca_cerco_px; }))).toThrow(/cerco_px/);
+  });
 });

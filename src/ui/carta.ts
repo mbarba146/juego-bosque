@@ -20,6 +20,11 @@ interface Callbacks {
   onReset(): void;
 }
 
+/** Clases de voz del velo: la letra (`voz-*`) y, para el demonio y la falsa, las hojas que siguen moviéndose. */
+export function claseVoz(c: { voz: string; falsa?: boolean }): string {
+  return `voz-${c.falsa ? 'tu falsa' : c.voz}${c.voz === 'bosque' || c.falsa ? ' hojas' : ''}`;
+}
+
 /** Separa las marcas de la firma ("[conejito]", "[conejito orejas abajo]", "[bufanda]") del texto que se escribe. */
 export function partesFirma(firma: string, falsa: boolean): { conejo: boolean; orejasAbajo: boolean; bufanda: boolean; texto: string } {
   const conejo = firma.includes('[conejito');
@@ -123,7 +128,7 @@ export function createCartasUi(root: HTMLElement, data: GameData, cb: Callbacks)
     veil.hidden = false;
     veil.dataset.complete = 'false';
     veil.dataset.card = String(id);
-    veil.className = `card-veil voz-${c.falsa ? 'tu falsa' : c.voz}${c.voz === 'bosque' || c.falsa ? ' hojas' : ''}`;
+    veil.className = `card-veil ${claseVoz(c)}`;
     headText.textContent = `Carta ${id} de ${ui.total_cards}`;
     dibujarRayas(tally, c.rayas);
     heading.textContent = c.titulo;

@@ -35,6 +35,11 @@ export interface Textos {
     pasos: { id: string; ms: number }[];
   };
   mundo: { escopeta: { circulo: string } };
+  /** Pista por clave de costo de la ofrenda: de dónde sale el recurso (≤ 7 palabras). */
+  ofrenda: { pistas: Record<string, string> };
+  oso: {
+    caida: { palabra: string; despertar: string; disculpa: string; perdida: string; perdida_sin_monedas: string };
+  };
 }
 
 const lleno = (s: unknown): s is string => typeof s === 'string' && s.trim().length > 0;
@@ -53,8 +58,11 @@ export function validarTextos(t: Textos): string[] {
   need('puerta.veinte.linea', t.puerta?.veinte?.linea);
   need('puerta.cabana.linea_siguiente_caida', t.puerta?.cabana?.linea_siguiente_caida);
   need('puerta.cabana.linea_al_comprar', t.puerta?.cabana?.linea_al_comprar);
-  if (t.pelea?.lineas?.length !== 3) e.push('pelea.lineas: deben ser 3');
+  // Seis líneas: entrada, fase2, fase3 y las tres de la confesión (rendicion1..3; las lee src/arena/bucle.ts por su momento).
+  if (t.pelea?.lineas?.length !== 6) e.push('pelea.lineas: deben ser 6');
   else t.pelea.lineas.forEach((l, i) => need(`pelea.lineas[${i}].texto`, l.texto));
+  for (const m of ['entrada', 'fase2', 'fase3', 'rendicion1', 'rendicion2', 'rendicion3'])
+    if (!t.pelea?.lineas?.some(l => l.momento === m)) e.push(`pelea.lineas: falta el momento ${m}`);
   for (const k of ['I', 'II', 'III'] as const) {
     const fr = t.clientes?.tramos?.[k]?.frases;
     if (!Array.isArray(fr) || fr.length === 0) e.push(`clientes.tramos.${k}: sin frases`);
@@ -74,6 +82,9 @@ export function validarTextos(t: Textos): string[] {
   else t.final.burbujas.forEach((b, i) => need(`final.burbujas[${i}].intencion`, b.intencion));
   if (!t.final?.pasos?.length) e.push('final.pasos: vacío');
   need('mundo.escopeta.circulo', t.mundo?.escopeta?.circulo);
+  for (const [k, v] of Object.entries(t.ofrenda?.pistas ?? {})) need(`ofrenda.pistas.${k}`, v);
+  if (!Object.keys(t.ofrenda?.pistas ?? {}).length) e.push('ofrenda.pistas: vacío');
+  for (const k of ['palabra', 'despertar', 'disculpa', 'perdida', 'perdida_sin_monedas'] as const) need(`oso.caida.${k}`, t.oso?.caida?.[k]);
   return e;
 }
 

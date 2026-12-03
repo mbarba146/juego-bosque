@@ -3,6 +3,8 @@
 
 export interface OpcionesCaida {
   palabra: string;
+  /** Línea que entra después del icono, dentro de los mismos 3,2 s (la disculpa del demonio tras caer por un oso). */
+  linea?: string;
   /** Rejilla de 16×16: una cadena por fila; '.' es vacío y cualquier otro carácter es relleno. */
   icono: readonly string[];
   onFin: () => void;
@@ -15,6 +17,7 @@ export const CAIDA_SALTO_MS = 1000;
 const ESCALON_MS = 150;       // velo blanco en 4 escalones
 const PALABRA_MS = 600;       // la palabra entra cuando el velo ya es opaco
 const ICONO_MS = 1400;
+const LINEA_MS = 2000;        // la línea entra con el icono ya a la vista; la pantalla no se alarga
 
 function pintarIcono(c: HTMLCanvasElement, filas: readonly string[]): void {
   const h = filas.length, w = filas[0]?.length ?? 0;
@@ -38,6 +41,12 @@ export function pantallaCaida(o: OpcionesCaida): () => void {
   icono.setAttribute('aria-hidden', 'true');
   pintarIcono(icono, o.icono);
   el.append(palabra, icono);
+  if (o.linea) {
+    const linea = document.createElement('div');
+    linea.className = 'cb-caida-linea';
+    linea.textContent = o.linea;
+    el.append(linea);
+  }
   (o.host ?? document.body).appendChild(el);
 
   const t0 = performance.now();
@@ -53,6 +62,7 @@ export function pantallaCaida(o: OpcionesCaida): () => void {
   for (let i = 1; i <= 4; i++) timers.push(window.setTimeout(() => { el.dataset.escalon = String(i); }, (i - 1) * ESCALON_MS));
   timers.push(window.setTimeout(() => { el.dataset.palabra = '1'; }, PALABRA_MS));
   timers.push(window.setTimeout(() => { el.dataset.icono = '1'; }, ICONO_MS));
+  if (o.linea) timers.push(window.setTimeout(() => { el.dataset.linea = '1'; }, LINEA_MS));
   timers.push(window.setTimeout(fin, CAIDA_TOTAL_MS));
   el.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -68,6 +78,7 @@ export function textoFlotante(host: HTMLElement, texto: string, estiloLetra: 'no
   if (estiloLetra !== 'normal') el.classList.add(estiloLetra);
   el.setAttribute('role', 'status');
   el.textContent = texto;
+  host.querySelectorAll(':scope > .cb-flotante').forEach(v => v.remove()); // la línea nueva reemplaza a la anterior: no se encienden una sobre otra
   host.appendChild(el);
   const quitar = (): void => el.remove();
   el.addEventListener('animationend', quitar);

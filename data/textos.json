@@ -1,34 +1,37 @@
 {
   "caida": {
     "palabra": "Descansa.",
-    "despertar": "Qué bueno que despertaste. Aquí estás bien."
+    "despertar": "Buenos días, buen hombre. Aquí estás bien."
   },
   "puerta": {
-    "inscripcion": "Para llamarlo: lumbre y cena. Así lo hice yo.",
+    "inscripcion": "Para llamarlo: lumbre y cena, como aquella noche.",
     "lineas": [
-      "No hace falta que entres. Ya cenaste.",
-      "¿Ves? No pasó nada. Despertaste en tu cama. No hace falta que vuelvas.",
-      "Otra vez la mesa. Cómetelo tú. Nosotros ya cenamos.",
-      "Te hicimos una casa junto al puesto. Tiene la puerta azul. Queda más cerca que esto.",
-      "No hace falta que cuentes cuántas van.",
-      "No nos gusta tirarte. Siempre te acostamos con cuidado.",
-      "Si te vas, aquí vuelve el invierno. Nosotros también tenemos hambre.",
-      "Quédate. Por favor."
+      "Buen hombre: no hace falta que entres. Ya cenaste.",
+      "Despertaste en tu cama, sin un rasguño. No hace falta que vuelvas.",
+      "Otra vez lumbre y cena. Es mucho gasto, buen hombre. Cómetela tú.",
+      "Te hice una casa junto al puesto. No hace falta que subas.",
+      "Pongámoslo en términos claros: ¿qué quieres por no subir?",
+      "Pide más. Lo que te falte, lo pongo yo.",
+      "Si te vas, yo no ceno.",
+      "Quédate. Te lo pido yo a ti."
     ],
     "desde_vacia": 8,
     "linea_vacia": "",
-    "veinte": { "caidas": 20, "linea": "Veinte. Como el poste." },
+    "veinte": { "caidas": 20, "linea": "Veinte. Una por año." },
     "cabana": {
-      "linea_siguiente_caida": "Ya tienes casa. ¿A qué vienes?",
+      "linea_siguiente_caida": "Ya tienes casa, buen hombre. ¿A qué subes?",
       "linea_al_comprar": "Aquí estás bien."
     },
     "torcido": { "desde_caida": 5, "casi_tuya_desde_caida": 7 }
   },
   "pelea": {
     "lineas": [
-      { "momento": "entrada", "texto": "Siéntate. Ya está la cena.", "letra": "perfecta" },
-      { "momento": "fase2", "texto": "Nosotros también tuvimos invierno.", "letra": "perfecta_se_tuerce" },
-      { "momento": "fase3", "texto": "quédate.", "letra": "temblorosa" }
+      { "momento": "entrada", "texto": "Buen hombre. No la estás pasando bien.", "letra": "perfecta" },
+      { "momento": "fase2", "texto": "Pongámoslo en términos claros.", "letra": "perfecta_se_tuerce" },
+      { "momento": "fase3", "texto": "No te vayas.", "letra": "temblorosa" },
+      { "momento": "rendicion1", "texto": "Esa noche yo también me moría.", "letra": "normal" },
+      { "momento": "rendicion2", "texto": "Tus recuerdos felices eran mi cena.", "letra": "normal" },
+      { "momento": "rendicion3", "texto": "Nunca estuviste encerrado. El que no podía irse era yo.", "letra": "normal" }
     ]
   },
   "clientes": {
@@ -36,9 +39,9 @@
       "I": {
         "cartas_desde": 0,
         "frases": [
-          "Para la estufa.",
-          "Allá ya heló.",
           "Lo de siempre.",
+          "Para la estufa.",
+          "Lo de siempre, leñador.",
           "Que alcance para la noche.",
           "Aquí ni se siente el frío.",
           "Mañana vengo por más."
@@ -47,37 +50,37 @@
       "II": {
         "cartas_desde": 6,
         "frases": [
-          "Aquí siempre hace buen tiempo.",
-          "Sigues igual.",
-          "¿Todo bien por acá?",
-          "Traigo nieve en las botas. Perdón.",
-          "…Nada. Lo de siempre.",
-          "Nos vemos mañana. Como siempre."
+          "Lo de siempre. Como ayer.",
+          "Ayer también vine. Y antier.",
+          "Para la estufa. ¿Ya te lo dije?",
+          "Mañana vengo por más. Siempre vengo.",
+          "Sigues igual. Yo también.",
+          "No sé qué día es. Lo de siempre."
         ]
       },
       "III": {
         "cartas_desde": 11,
         "frases": [
-          "Gracias. De verdad.",
-          "Quédate con el cambio.",
-          "No sé cómo pagarte.",
-          "Con esto pasamos la semana.",
-          "Perdón por no decir más.",
-          "Ya es mucho lo que nos das."
+          "Yo tenía una casa. Creo.",
+          "Alguien me esperaba. No sé quién.",
+          "Yo también le di la mano.",
+          "No me acuerdo de mi nombre.",
+          "Traía un anillo. Ya no sé de quién.",
+          "Lo de siempre. No sé para quién."
         ]
       }
     },
     "bucle": {
       "caidas_desde": 1,
       "frases": [
-        "¿Dormiste bien?",
-        "Te ves con sueño.",
-        "Hoy llevo de más.",
-        "Traes nieve en el pelo.",
-        "Ya van varias mañanas así, ¿no?",
-        "Come algo tú también.",
-        "No me digas nada. Ya sé.",
-        "Aquí seguimos. Tú síguele."
+        "Lo de siempre.",
+        "Para la estufa.",
+        "Que alcance para la noche.",
+        "Aquí ni se siente el frío.",
+        "Qué raro. Ya viví esta mañana.",
+        "Mañana vengo por más.",
+        "¿No me atendiste ya hoy?",
+        "Lo de siempre. Como ayer."
       ]
     },
     "clienta": { "etapas_cartas_desde": [0, 6, 11], "etapa_final": 3 }
@@ -86,39 +89,45 @@
     "poste": {
       "etapas": [
         { "carta": 0, "texto": "Veinte rayas." },
-        { "carta": 6, "texto": "Veinte inviernos." }
+        { "carta": 4, "texto": "Veinte inviernos. Las hiciste tú." }
       ]
     },
     "conejo_madera": {
       "etapas": [
         { "carta": 0, "texto": "Un conejo de madera." },
         { "carta": 5, "texto": "Alguien lo talló con cuidado." },
-        { "carta": 11, "texto": "Prestado." }
+        { "carta": 11, "texto": "Es de Lucía." }
       ]
     },
     "liston": {
       "etapas": [
-        { "carta": 0, "texto": "Un listón." },
-        { "carta": 11, "texto": "Hasta aquí llegó." }
+        { "carta": 0, "texto": "Un listón amarillo." },
+        { "carta": 9, "texto": "Lucía pasó por aquí." }
       ]
     },
     "encino": {
       "etapas": [
-        { "carta": 0, "texto": "Algo de fierro, adentro." },
-        { "carta": 12, "texto": "La escopeta." }
+        { "carta": 0, "texto": "Tiene una cara." },
+        { "carta": 12, "texto": "Fue alguien." }
+      ]
+    },
+    "carbonera": {
+      "etapas": [
+        { "carta": 0, "texto": "Una carbonera fría." },
+        { "carta": 6, "texto": "Aquí hacías carbón." }
       ]
     }
   },
   "empleados": {
-    "carta": 9,
+    "carta": 8,
     "antes": "Lo que usted diga.",
-    "despues": "Gracias. Por todo."
+    "despues": "Yo también firmé."
   },
   "final": {
-    "ultima_linea": "Ya no cuentes.",
+    "ultima_linea": "Siempre pudiste irte.",
     "burbujas": [
-      { "texto": "Este lo cacé yo.", "intencion": "lo cacé yo" },
-      { "texto": "Hace años que ya no nos hace falta.", "intencion": "hace años que no nos hace falta" },
+      { "texto": "Papá.", "intencion": "por fin se lo dice en voz alta" },
+      { "texto": "Sí las leíste.", "intencion": "las cartas sirvieron" },
       { "texto": "Vámonos a casa.", "intencion": "vámonos a casa" }
     ],
     "pasos": [
@@ -136,5 +145,25 @@
   },
   "mundo": {
     "escopeta": { "circulo": "Recuperar" }
+  },
+  "ofrenda": {
+    "pistas": {
+      "firewood_any": "Leña: cualquier árbol.",
+      "wood_ancient": "Madera blanca: árboles con cara.",
+      "meat_bear": "Carne de oso: osos de la nieve."
+    }
+  },
+  "oso": {
+    "entrada": "Nieve honda. Aquí se rueda y se dispara.",
+    "escopeta_comprada": "Ya puedes subir a la nieve.",
+    "paso_sin_escopeta": "Primero la escopeta.",
+    "barra": { "vida": "Vida", "cartuchos": "Cartuchos", "frascos": "Frascos" },
+    "caida": {
+      "palabra": "Descansa.",
+      "despertar": "Despiertas en tu cama.",
+      "disculpa": "Disculpa a mis osos, buen hombre.",
+      "perdida": "Perdiste la carga y {monedas} monedas.",
+      "perdida_sin_monedas": "Perdiste la carga."
+    }
   }
 }

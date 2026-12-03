@@ -41,16 +41,16 @@ describe('la puerta de la arena', () => {
     expect(arenaStatus(s, data)).toBe('payable');
   });
 
-  it('la ofrenda cuesta 60 de leña cualquiera, 16 de madera antigua y 16 de carne de oso', () => {
+  it('la ofrenda cuesta 60 de leña cualquiera, 16 de madera antigua y 8 de carne de oso', () => {
     const s = listaParaPagar();
-    expect(entryCost(s, data)).toEqual({ coins: 0, items: { firewood_any: 60, wood_ancient: 16, meat_bear: 16 } });
+    expect(entryCost(s, data)).toEqual({ coins: 0, items: { firewood_any: 60, wood_ancient: 16, meat_bear: 8 } });
   });
 
-  it('con la cabaña la ofrenda cuesta 25 % menos (45 + 12 + 12)', () => {
+  it('con la cabaña la ofrenda cuesta 25 % menos (45 + 12 + 6)', () => {
     const s = listaParaPagar();
     bought(s, ['cabana']);
     expect(derive(s, data).arenaEntryMult).toBe(0.75);
-    expect(entryCost(s, data).items).toEqual({ firewood_any: 45, wood_ancient: 12, meat_bear: 12 });
+    expect(entryCost(s, data).items).toEqual({ firewood_any: 45, wood_ancient: 12, meat_bear: 6 });
   });
 
   it('se paga parado en el círculo, con leña cualquiera del almacén (la más barata primero) y lo premium', () => {
@@ -99,14 +99,14 @@ describe('la puerta de la arena', () => {
 
   it('comprar la cabaña con la ofrenda ya pagada devuelve el excedente al almacén', () => {
     const s = listaParaPagar();
-    s.arena.progress = { coins: 0, items: { firewood_any: 60, wood_ancient: 16, meat_bear: 16 }, accC: 0, acc: {} };
-    bought(s, ['cabana']); // la ofrenda baja a 45 + 12 + 12
+    s.arena.progress = { coins: 0, items: { firewood_any: 60, wood_ancient: 16, meat_bear: 8 }, accC: 0, acc: {} };
+    bought(s, ['cabana']); // la ofrenda baja a 45 + 12 + 6
     alCirculo(s);
     run(s, 2);
     expect(arenaStatus(s, data)).toBe('open');
     expect(s.stock.wood).toBe(15);
     expect(s.stock.wood_ancient).toBe(4);
-    expect(s.stock.meat_bear).toBe(4);
+    expect(s.stock.meat_bear).toBe(2);
   });
 
   it('el pago parcial se guarda hasta la siguiente caída', () => {

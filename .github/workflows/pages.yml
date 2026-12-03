@@ -43,8 +43,8 @@ jobs:
 
       - run: npm run build
 
-      # La ayuda de pruebas del jefe nunca debe llegar al build publicado.
-      - run: "! grep -rl __vencerJefe dist/assets"
+      # Las ayudas de pruebas (jefe, colocar al jugador, vida del oso, racha) nunca deben llegar al build publicado.
+      - run: "! grep -rlE '__(vencerJefe|colocar|vidaOso|racha)' dist/assets"
 
       # Lo único que sale de aquí es dist/.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

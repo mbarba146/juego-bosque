@@ -1,6 +1,6 @@
 // DUEÑO: agente B
 // Registro de ataques del jefe, zonas e invocaciones. El detalle de cada ataque está en ataques_f1/f2/f3.
-import { puntoEnCirculo, puntoEnCono, puntoEnFranja, puntoEnRect } from './geometria';
+import { circuloTocaCono, circuloTocaFranja, circuloTocaRect, puntoEnCirculo } from './geometria';
 import { ATAQUES_F1 } from './ataques_f1';
 import { ATAQUES_F2, moverConejo } from './ataques_f2';
 import { ATAQUES_F3 } from './ataques_f3';
@@ -56,17 +56,18 @@ export function limpiarTodo(c: EstadoCombate): void {
   c.invocaciones = [];
 }
 
-function jugadorEnZona(z: Zona, p: Vec, pr: number): boolean {
+/** Lo rojo es lo que pega: el hitbox (círculo de radio `pr`) toca la forma dibujada, en todas las formas. */
+export function jugadorEnZona(z: Zona, p: Vec, pr: number): boolean {
   const f = z.forma;
   switch (f.tipo) {
     case 'circulo':
       return puntoEnCirculo(z, f.r + pr, p);
     case 'cono':
-      return puntoEnCono(z, f.dir, f.r + pr, f.anguloGrados, p);
+      return circuloTocaCono(z, f.dir, f.r, f.anguloGrados, pr, p);
     case 'franja':
-      return puntoEnFranja({ x: f.ax, y: f.ay }, { x: f.bx, y: f.by }, f.ancho + 2 * pr, p);
+      return circuloTocaFranja({ x: f.ax, y: f.ay }, { x: f.bx, y: f.by }, f.ancho, pr, p);
     case 'rect':
-      return puntoEnRect(z, f.ancho + 2 * pr, f.alto + 2 * pr, p);
+      return circuloTocaRect(z, f.ancho, f.alto, pr, p);
   }
 }
 
@@ -96,7 +97,7 @@ export function actualizarZonas(c: EstadoCombate, cfg: ConfigCombate, dtMs: numb
       const a = ataquePorId(cfg, z.dueno);
       if (golpearJugador(c, cfg, z.dano, z.dueno, DEFS[z.dueno].empuje?.(c, cfg, a))) e.golpeo = true;
     }
-    if (z.tipo === 'frena' && jugadorEnZona(z, p, 0)) enCobija = true;
+    if (z.tipo === 'frena' && jugadorEnZona(z, p, pr)) enCobija = true;
   }
   c.zonas = c.zonas.filter((z) => z.tMs < z.activaMs);
   const cob = c.zonas.find((z) => z.tipo === 'frena');

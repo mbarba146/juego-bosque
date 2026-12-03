@@ -2,7 +2,7 @@
 // También prueba el joystick táctil de verdad, la carta y el guardado.
 import { expect, test, type Page } from '@playwright/test';
 import { IPHONE_11, corridaLeyendo, open, snap, start, wait, type Corrida, type Snap } from './ayuda';
-
+import { SAVE_VERSION } from '../../src/game/guardado';
 test.use(IPHONE_11);
 
 /** Juega con el joystick y lee cada carta que cae, hasta comprar la mochila. */
@@ -107,7 +107,7 @@ test('guarda al salir de la página y ofrece seguir al volver', async ({ page })
   // El modo manual no guarda (determinismo); este es el modo normal, con el bucle en marcha.
   const crudo = await page.evaluate(() => localStorage.getItem('bosque.save.v2'));
   expect(crudo).not.toBeNull();
-  expect(JSON.parse(crudo as string).version).toBe(2);
+  expect(JSON.parse(crudo as string).version).toBe(SAVE_VERSION);
 
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');

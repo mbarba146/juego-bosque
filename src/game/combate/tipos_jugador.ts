@@ -1,5 +1,5 @@
 // Estado del jugador en el combate. DUEÑO: agente A (puede ampliarlo).
-import type { Vec } from './tipos';
+import type { ConfigCombate, EventoCombate, Vec } from './tipos';
 
 export interface EstadoJugador {
   x: number;
@@ -72,3 +72,58 @@ export interface EstadoJugador {
   iframesDesdeMs: number;
   iframesHastaMs: number;
 }
+
+// --- Contrato del núcleo del jugador (nucleo_jugador.ts, nucleo_escopeta.ts) ---
+// El núcleo no conoce al jefe ni a la arena: todo lo que el mundo aporta entra por el Entorno.
+
+/** Lo único que el núcleo lee de la configuración (la arena y el jefe quedan fuera a propósito). */
+export type ConfigNucleo = Pick<ConfigCombate, 'jugador' | 'escopeta'>;
+
+/** Eventos que el núcleo del jugador puede emitir. */
+export type EventoJugador = Extract<
+  EventoCombate,
+  { t: 'disparo' | 'impacto_obstaculo' | 'golpe_jugador' | 'rodada' | 'esquiva_perfecta' | 'sin_stamina' | 'recarga_inicio' | 'recarga_fin' | 'frasco_inicio' | 'frasco_cura' | 'frasco_interrumpido' }
+>;
+
+/** Quien aloja al jugador: el combate de la arena o el monte. Un `EstadoCombate` ya cumple esta forma. */
+export interface Anfitrion {
+  jugador: EstadoJugador;
+  eventos: { push(e: EventoJugador): unknown };
+  /** Estado del generador de azar (se usa con `rand(anfitrion)`). */
+  rng: number;
+  multDano: number;
+  multRecarga: number;
+}
+
+/** Un cuerpo alcanzado por un disparo, con lo que le tocó ya sumado. */
+export interface GolpeDisparo {
+  blanco: string | number;
+  /** Cuerpo que bloquea y a veces se rompe (cobertura, invocación): no recibe daño del jugador. */
+  bloquea: boolean;
+  perdigones: number;
+  /** Daño sumado de todos sus perdigones, con el multiplicador de daño. */
+  dano: number;
+  /** Menor recorrido entre sus perdigones. */
+  recorridoMin: number;
+  /** Primer punto de impacto. */
+  punto: Vec;
+}
+
+/** Lo que el mundo aporta al jugador. */
+export interface Entorno {
+  /** Corrige una posición: límites y sólidos. `conCuerpos` es false al rodar o al ser empujado. */
+  resolver(p: Vec, conCuerpos: boolean): Vec;
+  /** Terreno bajo el jugador: multiplicador de velocidad y empuje en px/s (la niebla de la arena; nada en el monte). */
+  terreno(j: EstadoJugador): { velMult: number; empujePxS: Vec };
+  /** Blanco para la ayuda de puntería, o null. */
+  blancoAyuda(origen: Vec, mira: Vec): { x: number; y: number; radio: number } | null;
+  /** Primer cuerpo que toca un perdigón dentro de `tMax`, o null. */
+  rayo(origen: Vec, dir: Vec, tMax: number): { t: number; blanco: string | number; bloquea: boolean } | null;
+  /** Hasta dónde llega un rayo (borde de la arena; borde de la zona en el monte). */
+  alcance(origen: Vec, dir: Vec): number;
+  /** Recibe el disparo ya sumado por blanco, en orden del primer perdigón que tocó a cada uno. */
+  aplicarDisparo(golpes: GolpeDisparo[]): void;
+}
+
+/** Resultado de `golpear` en el núcleo. */
+export type ResultadoGolpe = 'entro' | 'esquivado' | 'invulnerable';

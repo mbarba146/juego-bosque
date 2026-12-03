@@ -141,9 +141,14 @@ describe('postura: solo en la ventana de castigo y se pierde si te pegan', () =>
 });
 
 describe('postura', () => {
+  // Disparos de 10 que hacen falta para llenar la postura de la fase 1 (leída de los datos).
+  const POSTURA = cfg.jefe.fases[0].postura_max;
+  const NORMALES = Math.ceil(POSTURA / 10);
+  const QUEMARROPA = Math.ceil(POSTURA / (10 * cfg.jefe.postura.mult_quemarropa));
+
   it('al llegar al máximo el jefe queda aturdido 2 000 ms con daño x1,5 y sin sumar postura', () => {
     const c = nuevo(1);
-    for (let i = 0; i < 6; i++) danarJefe(c, cfgLibre, 10, false);
+    for (let i = 0; i < NORMALES - 1; i++) danarJefe(c, cfgLibre, 10, false);
     expect(c.jefe.estado).toBe('NEUTRAL');
     danarJefe(c, cfgLibre, 10, false);
     expect(c.jefe.estado).toBe('ATURDIDO');
@@ -163,7 +168,7 @@ describe('postura', () => {
 
   it('a quemarropa la postura suma x1,5', () => {
     const c = nuevo(1);
-    for (let i = 0; i < 4; i++) danarJefe(c, cfgLibre, 10, true);
+    for (let i = 0; i < QUEMARROPA - 1; i++) danarJefe(c, cfgLibre, 10, true);
     expect(c.jefe.estado).toBe('NEUTRAL');
     danarJefe(c, cfgLibre, 10, true);
     expect(c.jefe.estado).toBe('ATURDIDO');
@@ -173,7 +178,7 @@ describe('postura', () => {
     const c = nuevo(1, 8);
     lanzar(c, 'abrazo');
     while (c.jefe.estado !== 'ACTIVO') paso(c);
-    for (let i = 0; i < 7; i++) danarJefe(c, cfgLibre, 10, false);
+    for (let i = 0; i < NORMALES; i++) danarJefe(c, cfgLibre, 10, false);
     expect(c.jefe.estado).toBe('ACTIVO');
     expect(c.jefe.aturdidoPendiente).toBe(true);
     while (c.jefe.estado === 'ACTIVO') paso(c);
@@ -184,7 +189,7 @@ describe('postura', () => {
     const c = nuevo(1, 8);
     lanzar(c, 'abrazo');
     expect(c.jefe.estado).toBe('TELEGRAPH');
-    for (let i = 0; i < 7; i++) danarJefe(c, cfgLibre, 10, false);
+    for (let i = 0; i < NORMALES; i++) danarJefe(c, cfgLibre, 10, false);
     expect(c.jefe.estado).toBe('ATURDIDO');
     expect(c.zonas).toHaveLength(0);
     const v = c.jugador.vida;
@@ -372,17 +377,24 @@ describe('RENDIDO y victoria', () => {
     return c;
   }
 
-  it('camina a la lumbre y no ataca', () => {
+  const CONFESION = cfg.jefe.rendicion.lineas * cfg.jefe.rendicion.linea_cada_ms;
+
+  it('camina al centro (la lumbre) y no ataca', () => {
     const c = rendido();
+    c.jefe.x = 60; // la prueba parte lejos del centro para ver que camina
+    c.jefe.y = 30;
     const d0 = Math.hypot(c.jefe.x, c.jefe.y);
-    correr(c, 3000);
-    expect(Math.hypot(c.jefe.x, c.jefe.y)).toBeLessThan(d0);
+    correr(c, 1000);
+    const d1 = Math.hypot(c.jefe.x, c.jefe.y);
+    expect(Math.abs(d0 - d1 - cfg.jefe.fases[2].velocidad * cfg.jefe.rendicion.vel_mult)).toBeLessThan(1); // px en 1 s
+    correr(c, 5000);
+    expect(Math.hypot(c.jefe.x, c.jefe.y)).toBeLessThan(1e-6);
     expect(c.zonas).toHaveLength(0);
   });
 
   it('un disparo da la victoria cuando el jefe ya llegó a la lumbre', () => {
     const c = rendido();
-    correr(c, 5000);
+    correr(c, CONFESION + 500);
     expect(c.resultado).toBe('en_curso');
     paso(c, true);
     expect(c.resultado).toBe('victoria');
@@ -390,7 +402,7 @@ describe('RENDIDO y victoria', () => {
 
   it('tocarlo da la victoria cuando el jefe ya llegó a la lumbre', () => {
     const c = rendido();
-    correr(c, 5000);
+    correr(c, CONFESION + 500);
     c.jugador.x = c.jefe.x + 6;
     c.jugador.y = c.jefe.y;
     paso(c);

@@ -32,6 +32,14 @@ export interface GameHook {
   readonly combate?: unknown;
   /** Solo en desarrollo y en el build de un solo archivo: gana la pelea de inmediato. Nunca existe en dist/. */
   __vencerJefe?(): void;
+  /** Solo en desarrollo y en el build de un solo archivo: coloca al jugador en (x, y) del mundo (sirve para entrar al monte). */
+  __colocar?(x: number, y: number): void;
+  /** Solo en desarrollo y en el build de un solo archivo: fija la vida de un oso (por su id). */
+  __vidaOso?(id: string, vida: number): void;
+  /** Solo en desarrollo y en el build de un solo archivo: pone la ventisca en esa fase desde su inicio. */
+  __racha?(fase: 'calma' | 'aviso' | 'racha'): void;
+  /** Solo en desarrollo y en el build de un solo archivo: cuántas texturas tiene el juego sin contar los textos cacheados (para probar que no crecen por cuadro). */
+  __texturas?(): number;
 }
 
 /** A clock in seconds. */

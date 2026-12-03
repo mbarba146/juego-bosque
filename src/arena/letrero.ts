@@ -80,8 +80,13 @@ export function crearLetrero(
       const ancho = caja.offsetWidth || 220;
       const x = Math.min(Math.max(8, sx - ancho / 2), Math.max(8, app.clientWidth - ancho - 8));
       // Tope superior: nunca bajo las filas del HUD ni bajo la muesca (se mide la fila 2, o la 1 si no hay).
+      // En el monte la fila 3 (vida, stamina y cartuchos) también cuenta: el letrero nunca la tapa (R2 M2).
+      const hud3 = app.querySelector<HTMLElement>('.hud3');
       const hudEl = app.querySelector<HTMLElement>('.hud2:not([hidden])') ?? app.querySelector<HTMLElement>('.hud');
-      const tope = hudEl && getComputedStyle(hudEl).display !== 'none' ? hudEl.getBoundingClientRect().bottom - app.getBoundingClientRect().top + 8 : 8;
+      const base = app.getBoundingClientRect().top;
+      const visible = (e: HTMLElement | null): e is HTMLElement => !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && !e.hidden;
+      const fondo = Math.max(visible(hudEl) ? hudEl.getBoundingClientRect().bottom - base : 0, visible(hud3) ? hud3.getBoundingClientRect().bottom - base : 0);
+      const tope = fondo > 0 ? fondo + 8 : 8;
       caja.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.max(sy - caja.offsetHeight, tope))}px)`;
     },
   };

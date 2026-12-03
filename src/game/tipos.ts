@@ -1,5 +1,8 @@
 // Tipos de la lógica del juego y de los datos (data/*.json). Sin Phaser ni DOM.
-// Esquemas: balance.json (design/economia-v2.md), mundo_layout.json (geometría y ritmos de interfaz), cartas.json.
+// Esquemas: balance.json (design/economia-v2.md), mundo_layout.json (geometría y ritmos de interfaz), cartas.json,
+// osos.json (design/osos-v3.md) y combate.json (design/jefe-combate.md).
+import type { ConfigCombate } from './combate/tipos';
+import type { ConfigOsos, EstadoMonte, EventoMonte } from './osos/tipos';
 
 /** Id de un recurso de balance.resources (leña de pino, carne de venado...). */
 export type Item = string;
@@ -14,7 +17,31 @@ export interface Cost {
   items: Record<string, number>;
 }
 
+/** Una pieza de estructura (mundo_layout.json → structures.piezas): con matriz propia o con un sprite que ya existe. */
+export interface PiezaEstructura {
+  matriz?: string; sprite?: string; frame?: number; /** Ancho y alto del dibujo, en px. */ tam: [number, number];
+  lugar: 'base' | 'campamento'; x: number; y: number; capa: 'suelo' | 'orden-y' | 'pegada';
+  rep?: { n: number; dx: number; dy: number };
+  sustituye?: string; pegada_a?: string; humo?: Pos[];
+}
+
+export interface EstructurasLayout {
+  toldo_filas: number; margen: number; carbonera_tacto: Pos; lenera_etiqueta_dy: number;
+  capas: { suelo: number; pegada_delta: number };
+  aparicion: {
+    ms: number; subida: number; golpes_ms: number[]; golpe_ms: number; golpe_escala: number; polvo_ms: number;
+    humo_cada_ms: number; humo_sube: number; humo_ms: number;
+  };
+  piezas: Record<string, PiezaEstructura>;
+}
+
+export interface EstructurasBalance {
+  apagar: boolean; toldo_desde: string | null; niveles: number[]; ahumadero_mejora: string;
+  piezas: Record<string, string[]>;
+}
+
 export interface Balance {
+  structures: EstructurasBalance;
   world: { width: number; height: number; base_y: number };
   player: {
     speed: number; carry_capacity: number; action_range: number; hit_interval_s: number; damage: number;
@@ -61,7 +88,12 @@ export interface Balance {
     lenador: WorkerCfg;
     cazador: WorkerCfg;
     cajera: { levels: { cost: number; registers: number; serve_customer_s: number; serve_item_s: number }[] };
-    carretero: { walk_speed: number; carry: number; load_wait_s: number; box_cap: number; trip_px: number; drop_box_y: number; levels: { cost: number; workers: number }[] };
+    carretero: {
+      walk_speed: number; carry: number; load_wait_s: number; box_cap: number; trip_px: number; drop_box_y: number;
+      /** Segundos parado en el muelle al descargar y separación mínima entre dos salidas (plan-v3 §1c). */
+      unload_s: number; min_gap_s: number;
+      levels: { cost: number; workers: number }[];
+    };
   };
   upgrades: Upgrade[];
   combat_economy: {
@@ -150,6 +182,7 @@ export interface Pole {
 }
 
 export interface Layout {
+  structures: EstructurasLayout;
   player: { start: Pos };
   counter: {
     x: number; y: number; coin_x: number; coin_y: number; meat_x: number; meat_y: number;
@@ -161,9 +194,22 @@ export interface Layout {
   pole: Pole;
   upgrade_circles: Record<string, Pos>;
   buy: { fill_s: number; radius: number };
-  placement: { margin_x: number; min_spacing: number; base_clear_y: number; zone_top_margin: number; top_extra: number; tree_variants: number; max_tries: number };
+  placement: { margin_x: number; min_spacing: number; base_clear_y: number; zone_top_margin: number; top_extra: number; tree_variants: number; max_tries: number; reserva_px: number; copa_ancho: number; copa_alto: number };
   landmarks: {
     encino: Pos; drop_box: Pos; drop_range: number; arena_door: Pos; arena_circle: Pos; cabin_respawn: Pos;
+    /** Los 4 árboles antiguos de la zona 5 (el primero es el punto fijo `encino`). */
+    antiguos: Pos[];
+    /** Dónde cuelga la escopeta: un poste del portón, del lado de la zona 4. */
+    escopeta_percha: Pos;
+    /** Decoración de la zona 5, fuera de los territorios de los osos. */
+    pinos_nevados: Pos[];
+    /** Cuánto sube el texto de cada objeto sobre sus pies (por omisión -30): el del encino va sobre la cara, no encima de ella. */
+    reaccion_dy: Record<string, number>;
+    /** Sitios de espera de los carreteros (uno por carretero) y el carril de cada sentido (x) y el muelle de descarga. */
+    drop_wait: Pos[];
+    cart_lane_down_x: number;
+    cart_lane_up_x: number;
+    cart_dock: Pos;
     /** Cruzar el portón: el jugador a menos de `dy` bajo la puerta y a menos de `half_w` de su eje. */
     arena_cross: { dy: number; half_w: number };
     /** Alcance (px) desde el que se lee la inscripción de la puerta. */
@@ -182,6 +228,8 @@ export interface Layout {
     banner_s: number; summary_banner_s: number; feature_toast_s: number;
     patience_warn: number; patience_critical: number; combo_coin_cap: number;
     zone_features: Record<string, string[]>;
+    /** Palabra del puesto de acopio cuando está lleno. */
+    box_full: string;
     /** Rótulos de los botones del combate (las etiquetas se quitan tras unos combates). */
     arena_labels: { disparar: string; rodar: string; frasco: string };
     /** Segundos que se ve el texto de despertar tras caer. */
@@ -196,6 +244,10 @@ export interface GameData {
   balance: Balance;
   cartas: Carta[];
   layout: Layout;
+  /** data/osos.json, ya validado con cargarConfigOsos. */
+  osos: ConfigOsos;
+  /** data/combate.json, ya validado con cargarConfig. Antes solo lo cargaba la arena. */
+  combate: ConfigCombate;
 }
 
 export interface Tree {
@@ -233,7 +285,7 @@ export interface Progress {
   acc: Record<string, number>;
 }
 
-export type Mode = 'play' | 'card' | 'diary' | 'pause' | 'resume' | 'zone' | 'arena' | 'final';
+export type Mode = 'play' | 'card' | 'diary' | 'pause' | 'resume' | 'zone' | 'arena' | 'final' | 'caido';
 
 export type Phase = 'idle' | 'warning' | 'active' | 'summary';
 
@@ -258,7 +310,9 @@ export interface Employee {
   kind: EmployeeKind;
   idx: number;
   x: number; y: number; face: 1 | -1;
-  phase: 'seek' | 'walk' | 'work' | 'return' | 'rest' | 'wait' | 'down' | 'up';
+  phase: 'seek' | 'walk' | 'work' | 'return' | 'rest' | 'wait' | 'down' | 'unload' | 'up';
+  /** Tramo de la ruta del carretero (0 = recto de salida, etc.; lo define empleados.ts). 0 en los demás. */
+  seg: number;
   target: number;
   hitT: number;
   chaseT: number;
@@ -285,7 +339,10 @@ export type GameEvent =
   | { t: 'hit'; kind: 'tree' | 'animal'; id: number; x: number; y: number; face: 1 | -1; by?: 'emp' }
   | { t: 'felled'; id: number; x: number; y: number; wood: number; by?: 'emp' }
   | { t: 'caught'; id: number; x: number; y: number; item: Item; n: number; by?: 'emp' }
-  | { t: 'drop'; item: Item }
+  /** `to`: dónde cayó la pieza, el almacén de la tienda o el puesto de acopio. */
+  | { t: 'drop'; item: Item; to: 'stock' | 'box' }
+  | { t: 'cart_load'; id: number; n: number; x: number; y: number }
+  | { t: 'cart_unload'; id: number; n: number; x: number; y: number }
   | { t: 'sale'; customerId: number; coins: number; item: Item }
   | { t: 'tip'; customerId: number; coins: number; combo: number }
   | { t: 'coins'; amount: number }
@@ -311,7 +368,8 @@ export type GameEvent =
   | { t: 'arena_win' }
   | { t: 'final_inicio' }
   | { t: 'final_paso'; id: string }
-  | { t: 'final_fin' };
+  | { t: 'final_fin' }
+  | EventoMonte;
 
 export interface State {
   mode: Mode;
@@ -368,6 +426,8 @@ export interface State {
   /** Puesto de acopio de la zona 4: lo que el jugador deja para el carretero. */
   dropBox: Item[];
   arena: ArenaState;
+  /** La zona 5: jugador de combate, osos, botín y ventisca (design/osos-v3.md §14.2). */
+  monte: EstadoMonte;
   celebration: { zone: number; t: number } | null;
   /** Escena final en curso (mode 'final'): paso de pasosFinal() y ms dentro del paso. No se guarda. */
   final: { paso: number; ms: number } | null;
@@ -380,6 +440,10 @@ export interface State {
 export interface Input {
   dx: number;
   dy: number;
+  /** Solo en el monte: `rodar` y `frasco` valen el paso en que se pulsan; `disparar` es "mantenido". */
+  rodar?: boolean;
+  disparar?: boolean;
+  frasco?: boolean;
 }
 
 /** Valores derivados de las mejoras compradas. */

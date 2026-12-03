@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; background: #c9d2da; overflow: hidden; touch-action: none; }
+#mundo { position: absolute; inset: 0; }
+#app { position: absolute; inset: 0; pointer-events: none; }
+#hud { position: absolute; left: 20px; top: calc(env(safe-area-inset-top, 0px) + 96px); }

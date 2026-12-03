@@ -61,9 +61,9 @@ const ESTILO_LETRA: Record<string, 'normal' | 'letra-perfecta' | 'susurro'> = {
 const SE_TUERCE = new Set(['perfecta_se_tuerce']);
 
 /** Un texto suelto sobre el mundo (el despertar, la línea de la cabaña): aparece, se queda `segundos` y se va. */
-export function mostrarTexto(app: HTMLElement, texto: string, segundos: number): void {
+export function mostrarTexto(app: HTMLElement, texto: string, segundos: number, clase?: string): void {
   const t = document.createElement('div');
-  t.className = 'despertar';
+  t.className = clase ? `despertar ${clase}` : 'despertar';
   t.setAttribute('role', 'status');
   t.textContent = texto;
   app.appendChild(t);
@@ -106,6 +106,7 @@ export function crearBucleArena(d: DepsArena): BucleArena {
     evento(e: EventoCombate): void {
       sonido?.evento(e);
       if (e.t === 'cambio_fase') decir(`fase${e.fase}`);
+      if (e.t === 'confesion') decir(`rendicion${e.linea}`);
     },
   };
 

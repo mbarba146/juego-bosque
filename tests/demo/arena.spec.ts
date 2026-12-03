@@ -25,8 +25,8 @@ test.use({ viewport: { width: 414, height: 896 }, hasTouch: true, isMobile: true
 const POSES = [
   'sentado', 'f1_abrazo', 'f1_cobija', 'f1_raices', 'f1_silla', 'f1_aturdido', 'f1_transicion',
   'f2_pinos', 'f2_conejos', 'f2_venados', 'f2_jabali', 'f2_zarpazo_oso', 'f2_aturdido', 'f2_transicion',
-  'f3_hachazo', 'f3_conteo', 'f3_espejo_rodada', 'f3_contra_espejo', 'f3_rendido',
-  'caido', 'rodada', 'disparo', 'beber', 'invuln',
+  'f3_hachazo', 'f3_conteo', 'f3_espejo_rodada', 'f3_contra_espejo', 'f3_rendido', 'f3_rendido_camino', 'f3_final', 'f1_neutral', 'f2_neutral', 'f2_ventisca', 'f3_neutral',
+  'vaso_aviso', 'vaso_golpe', 'vaso_resto', 'rojo_venados', 'rojo_jabali_1', 'rojo_jabali_2', 'rojo_aviso_medio', 'caido', 'rodada', 'disparo', 'beber', 'invuln',
 ];
 
 async function abrir(page: Page, query: string): Promise<string[]> {
@@ -81,3 +81,18 @@ test('captura de la arena a 414x715', async ({ page }) => {
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(CAPTURAS, 'arena-f2_venados-414x715.png') });
 });
+
+// Capturas del encargo B2 (jefe y arena dibujados). Nombres pedidos por el encargo; el final espera a que se deshaga el jefe.
+const B2: Array<[string, string, number]> = [
+  ['arena-f1', 'f1_neutral', 300], ['arena-f2-ventisca', 'f2_ventisca', 300], ['arena-f3', 'f3_neutral', 300],
+  ['aviso-abrazo', 'f1_abrazo', 300], ['aviso-venados', 'f2_venados', 300], ['aviso-conteo', 'f3_conteo', 300],
+  ['rendido', 'f3_rendido', 300], ['final-carta', 'f3_final', 2200],
+];
+for (const [nombre, pose, espera] of B2) {
+  test(`B2 captura ${nombre}`, async ({ page }) => {
+    const errores = await abrir(page, `pose=${pose}&seed=5`);
+    await page.waitForTimeout(espera);
+    await page.screenshot({ path: join(CAPTURAS, `${nombre}.png`) });
+    expect(errores).toEqual([]);
+  });
+}

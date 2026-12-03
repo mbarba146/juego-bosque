@@ -1,4 +1,5 @@
 // Guardado: serializar y deserializar el estado completo (clave bosque.save.v2, design/ux.md §5, spec-v2).
+// Versión 3 (osos-v3 §13.5): añade el monte (caídas, monedas perdidas, vida, frascos y aviso de entrada). Un guardado v2 se migra.
 //
 // El texto guardado NO es de confianza: el localStorage se comparte con cualquier otra página del
 // mismo origen, y cualquiera puede editarlo. Por eso deserialize no devuelve el objeto leído:
@@ -8,6 +9,9 @@
 import { arenaUnlocked, normalizarPeleaCargada } from './arena';
 import { derive, deepestZone, lastWalkZone, zoneNumber, zoneSlots } from './estado';
 import { totalPaid } from './mejoras';
+import { migrarV2aV3 } from './migracion';
+import { crearMonte } from './osos/inicial';
+import { limitesJugadorMonte } from './osos/limites';
 import type {
   Animal, ArenaState, Customer, Employee, GameData, Item, Progress, State, Tree,
 } from './tipos';
@@ -15,7 +19,11 @@ import type {
 export const SAVE_KEY = 'bosque.save.v2';
 export const OLD_SAVE_KEY = 'bosque.save.v1';
 export const SAVE_BACKUP_KEY = 'bosque.save.backup';
-export const SAVE_VERSION = 2;
+/** Copia del texto v2 original, hecha una sola vez antes de que el primer guardado v3 lo pise. El reinicio del diario no la toca. */
+export const SAVE_V2_ORIGINAL_KEY = 'bosque.save.v2.original';
+export const SAVE_VERSION = 3;
+/** Versiones que se pueden cargar: la 2 se migra a la 3. */
+const LOADABLE_VERSIONS = [2, 3] as const;
 
 // Límites de seguridad de la validación (no son valores de juego): cotas holgadas que una
 // partida real nunca alcanza y que impiden que un guardado manipulado cuelgue la página.
@@ -32,7 +40,12 @@ const COORD_MARGIN = 1000; // píxeles fuera del mundo que se toleran (los clien
 
 /** Texto JSON de la partida. Los eventos pendientes del paso son efímeros y no se guardan. */
 export function serialize(state: State): string {
-  return JSON.stringify({ version: SAVE_VERSION, state: { ...state, mode: state.mode === 'final' ? 'play' : state.mode, final: undefined, events: [] } });
+  const m = state.monte;
+  // Del monte solo se guarda lo que importa: los osos, el botín y la ventisca no se guardan.
+  const monte = { caidas: m.caidas, monedasPerdidas: m.monedasPerdidas, vida: m.jugador.vida, frascos: m.jugador.frascos, entradaVista: m.entradaVista };
+  // La pantalla de caída no se guarda: la caída ya se aplicó y se carga como juego en curso.
+  const mode = state.mode === 'final' || state.mode === 'caido' ? 'play' : state.mode;
+  return JSON.stringify({ version: SAVE_VERSION, state: { ...state, mode, monte, final: undefined, events: [] } });
 }
 
 class Invalido extends Error {}
@@ -101,7 +114,7 @@ function unique<T>(list: T[]): T[] {
 const STATE_KEYS = [
   'mode', 't', 'tick', 'seed', 'rng', 'resumeT', 'player', 'carry', 'coins', 'groundCoins', 'earned', 'stock', 'regT',
   'customers', 'nextCustomerId', 'spawnT', 'spawned', 'scarfPending', 'trees', 'animals', 'upgrades', 'cards', 'stats',
-  'world', 'rush', 'combo', 'sinceBuyT', 'employees', 'nextEmployeeId', 'dropBox', 'arena', 'celebration', 'idleT',
+  'world', 'rush', 'combo', 'sinceBuyT', 'employees', 'nextEmployeeId', 'dropBox', 'arena', 'monte', 'celebration', 'idleT',
   'settings', 'events',
 ] as const;
 
@@ -121,7 +134,12 @@ function progreso(v: unknown, coinsMax: number, itemMax: Record<string, number>)
 function validar(raw: unknown, data: GameData): State {
   const b = data.balance;
   const top = obj(raw, ['version', 'state']);
-  if (top.version !== SAVE_VERSION) return fail();
+  const version = oneOf(top.version, LOADABLE_VERSIONS);
+  const migrado = version < SAVE_VERSION;
+  if (migrado) {
+    if (typeof top.state !== 'object' || top.state === null || Array.isArray(top.state)) return fail();
+    if (!migrarV2aV3(top.state as Record<string, unknown>, data)) return fail();
+  }
   const s = obj(top.state, STATE_KEYS);
 
   // Lo que se permite sale de los datos del juego.
@@ -215,7 +233,7 @@ function validar(raw: unknown, data: GameData): State {
   const st = obj(s.stats, ['trees', 'animals', 'sales', 'angry', 'kills', 'zoneActions', 'zoneKills']);
   const stats: State['stats'] = {
     trees: count(st.trees), animals: count(st.animals), sales: count(st.sales), angry: count(st.angry),
-    kills: dict(st.kills, animalKinds, v => count(v)),
+    kills: dict(st.kills, [...animalKinds, 'bear'], v => count(v)),
     zoneActions: fixed(st.zoneActions, zoneSlots(data)).map(count), zoneKills: fixed(st.zoneKills, zoneSlots(data)).map(count),
   };
 
@@ -237,10 +255,10 @@ function validar(raw: unknown, data: GameData): State {
   const combo: State['combo'] = { n: int(cb.n, 0, b.rush.combo.max), t: num(cb.t, 0, MAX_TIME), best: int(cb.best, 0, b.rush.combo.max) };
 
   const employees = arr(s.employees, MAX_EMPLOYEES).map((v): Employee => {
-    const o = obj(v, ['id', 'kind', 'idx', 'x', 'y', 'face', 'phase', 'target', 'hitT', 'chaseT', 't', 'carry']);
+    const o = obj(v, ['id', 'kind', 'idx', 'x', 'y', 'face', 'phase', 'seg', 'target', 'hitT', 'chaseT', 't', 'carry']);
     return {
       id: count(o.id), kind: oneOf(o.kind, empKinds), idx: int(o.idx, 0, MAX_EMPLOYEES), x: x(o.x), y: y(o.y), face: face(o.face),
-      phase: oneOf(o.phase, ['seek', 'walk', 'work', 'return', 'rest', 'wait', 'down', 'up'] as const),
+      phase: oneOf(o.phase, ['seek', 'walk', 'work', 'return', 'rest', 'wait', 'down', 'unload', 'up'] as const), seg: int(o.seg, 0, 99),
       target: count(o.target), hitT: time(o.hitT), chaseT: time(o.chaseT), t: time(o.t),
       carry: arr(o.carry, maxEmpCarry).map(i => oneOf(i, items)),
     };
@@ -259,13 +277,32 @@ function validar(raw: unknown, data: GameData): State {
   if (arena.cabinAt !== null && arena.cabinAt > arena.deaths) return fail();
   if (arena.inside && arena.won) return fail();
 
+  // El monte: la vida y los frascos no pasan de lo que dan las mejoras compradas (vida y frascos del combate).
+  const { vidaMax, frascosMax } = limitesJugadorMonte(bought, data);
+  const monte = crearMonte(data);
+  monte.jugador.vidaMax = vidaMax;
+  monte.jugador.vida = vidaMax;
+  monte.jugador.frascos = frascosMax;
+  monte.frascosMax = frascosMax;
+  if (!migrado) {
+    const mo = obj(s.monte, ['caidas', 'monedasPerdidas', 'vida', 'frascos', 'entradaVista']);
+    monte.caidas = count(mo.caidas);
+    monte.monedasPerdidas = count(mo.monedasPerdidas);
+    // Lo que pasa del máximo vigente se recorta, no se rechaza: si una calibración baja la vida o los frascos base, las
+    // partidas con la vida llena no deben perderse. El valor resultante sigue acotado por el máximo.
+    monte.jugador.vida = Math.min(num(mo.vida, 0, MAX_COUNT), vidaMax);
+    if (monte.jugador.vida <= 0) return fail(); // una vida de 0 ya sería una caída, y esa se aplica en el mismo paso
+    monte.jugador.frascos = Math.min(int(mo.frascos, 0, MAX_COUNT), frascosMax);
+    monte.entradaVista = bool(mo.entradaVista);
+  }
+
   const settings = obj(s.settings, ['muted']);
   arr(s.events, 0); // los eventos no se guardan: solo se acepta la lista vacía
 
   // El modo: pausa, diario, cuenta y celebración se cargan como juego en curso. Una carta abierta es una carta
   // ya encontrada. El modo arena solo vale con la pelea marcada como en curso, y al final se normaliza (la pelea no se guarda).
-  let mode = oneOf(s.mode, ['play', 'card', 'diary', 'pause', 'resume', 'zone', 'arena'] as const);
-  if (mode === 'diary' || mode === 'pause' || mode === 'resume' || mode === 'zone') mode = 'play';
+  let mode = oneOf(s.mode, ['play', 'card', 'diary', 'pause', 'resume', 'zone', 'arena', 'caido'] as const);
+  if (mode === 'diary' || mode === 'pause' || mode === 'resume' || mode === 'zone' || mode === 'caido') mode = 'play'; // la caída ya se aplicó
   if ((mode === 'card') !== (open !== null)) return fail();
   if (open !== null && !found.includes(open)) return fail();
   if ((mode === 'arena') !== arena.inside) return fail();
@@ -283,7 +320,7 @@ function validar(raw: unknown, data: GameData): State {
     stock, regT, customers, nextCustomerId: count(s.nextCustomerId), spawnT: time(s.spawnT), spawned: count(s.spawned),
     scarfPending: bool(s.scarfPending), trees, animals, upgrades: { bought, progress: progressOut },
     cards: { found, sinceDropT: num(k.sinceDropT, 0, MAX_TIME), actions: count(k.actions), loot, open, eligActions: count(k.eligActions), jitter },
-    stats, world, rush, combo, sinceBuyT: num(s.sinceBuyT, 0, MAX_TIME), employees, nextEmployeeId: count(s.nextEmployeeId), dropBox, arena,
+    stats, world, rush, combo, sinceBuyT: num(s.sinceBuyT, 0, MAX_TIME), employees, nextEmployeeId: count(s.nextEmployeeId), dropBox, arena, monte,
     celebration: null, final: null, idleT: num(s.idleT, 0, MAX_TIME), settings: { muted: bool(settings.muted) }, events: [],
   };
   // La arena pagada, dentro o ganada exige la escopeta y la carta de la puerta leída; pagada, la ofrenda no queda a medias.
@@ -307,4 +344,17 @@ export function deserialize(text: string, data: GameData): State | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Antes de que el primer guardado v3 sobrescriba un guardado v2 que cargó bien, guarda su texto en SAVE_V2_ORIGINAL_KEY
+ * (una sola vez: si la copia ya existe no se toca). Devuelve true si la hizo. Un texto enorme no se copia.
+ */
+export function respaldarV2Original(text: string, almacen: Pick<Storage, 'getItem' | 'setItem'>): boolean {
+  if (text.length > MAX_SAVE_CHARS) return false;
+  let version: unknown;
+  try { version = (JSON.parse(text) as { version?: unknown } | null)?.version; } catch { return false; }
+  if (version !== 2 || almacen.getItem(SAVE_V2_ORIGINAL_KEY) !== null) return false;
+  almacen.setItem(SAVE_V2_ORIGINAL_KEY, text);
+  return true;
 }

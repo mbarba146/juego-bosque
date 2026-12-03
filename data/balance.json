@@ -105,7 +105,7 @@
     "ancient": {
       "hp": 28,
       "wood": 4,
-      "respawn_s": 40,
+      "respawn_s": 60,
       "item": "wood_ancient"
     }
   },
@@ -139,18 +139,6 @@
       "charge_radius": 50,
       "charge_stun_s": 0.4,
       "stun_cooldown_s": 3
-    },
-    "bear": {
-      "hp": 32,
-      "meat_type": "meat_bear",
-      "meat": 4,
-      "respawn_s": 40,
-      "flee_radius": 0,
-      "flee_speed": 0,
-      "flee_time_s": 0,
-      "swipe_radius": 30,
-      "swipe_stun_s": 0.6,
-      "stun_cooldown_s": 1.6
     }
   },
   "zones": {
@@ -244,7 +232,7 @@
         "birch": 4
       },
       "animals": {
-        "boar": 3,
+        "boar": 5,
         "deer": 2
       },
       "unlocked": false,
@@ -267,24 +255,20 @@
       "new_employee": "carretero (puesto de acopio en la entrada)"
     },
     "zone_5": {
-      "name": "Corazón",
+      "name": "El Invierno",
       "y_min": 580,
       "y_max": 960,
       "trees": {
-        "ancient": 3,
-        "oak": 2
+        "ancient": 4
       },
-      "animals": {
-        "bear": 2,
-        "boar": 2
-      },
+      "animals": {},
       "unlocked": false,
       "work_distance_px": 1555,
       "customer_spawn_s": 1.6,
       "buy_min": 2,
       "buy_max": 4,
       "firewood_share": 0.4,
-      "novelty": "árbol antiguo y oso; escopeta y mejoras de combate",
+      "novelty": "nieve, ventisca, árboles blancos y osos; mejoras de combate",
       "path_upgrade": "camino_z5",
       "unlock": {
         "upgrade": "camino_z5",
@@ -293,12 +277,12 @@
         "wood_item": "wood_oak",
         "requires_card": 12
       },
-      "celebration": "Silencio de 1 s, la música baja; se ve el árbol antiguo y la silueta del oso. Banner. El armero cuelga la escopeta en la pared.",
+      "celebration": "Silencio de 1 s, la música baja; la nieve, los árboles blancos y la silueta de un oso. Banner.",
       "new_customer": "cliente de lujo (2–4 piezas)",
       "new_employee": null
     },
     "zone_6": {
-      "name": "Arena",
+      "name": "El Umbral",
       "y_min": 160,
       "y_max": 580,
       "trees": {},
@@ -490,7 +474,7 @@
       "zone": 4,
       "role": "recoge lo que dejas en el puesto de acopio del Campamento y lo baja a la base",
       "drop_box_y": 1340,
-      "walk_speed": 80,
+      "walk_speed": 95,
       "carry": 20,
       "trip_px": 1000,
       "levels": [
@@ -505,7 +489,9 @@
       ],
       "visual": "carreta con burro entre el puesto de acopio y la base; se ve la carga apilada",
       "load_wait_s": 2,
-      "box_cap": 200
+      "box_cap": 200,
+      "unload_s": 0.6,
+      "min_gap_s": 2
     }
   },
   "upgrades": [
@@ -858,7 +844,8 @@
       "wood_item": "wood_oak",
       "requires": [
         "hacha_acero",
-        "carretero"
+        "carretero",
+        "escopeta"
       ],
       "optional": false,
       "requires_card": 12
@@ -866,17 +853,19 @@
     {
       "id": "escopeta",
       "name": "Escopeta",
-      "zone": 5,
+      "zone": 4,
       "kind": "combat",
       "effect": {
         "shotgun": true
       },
-      "coins": 2500,
+      "coins": 1500,
       "wood": 0,
       "requires": [
-        "camino_z5"
+        "hacha_acero",
+        "carretero"
       ],
-      "optional": false
+      "optional": false,
+      "requires_card": 12
     },
     {
       "id": "cajera_2",
@@ -1080,9 +1069,8 @@
     "_fuente": "efectos y números de pelea: design/jefe-combate.md §1, §2 y §6 (data/combate.json); aquí, costos y desbloqueo",
     "shotgun": {
       "upgrade": "escopeta",
-      "coins": 2500,
-      "zone": 5,
-      "sold_by": "armero del Corazón",
+      "coins": 1500,
+      "zone": 4,
       "only_weapon_that_hurts_boss": true,
       "overworld_hunt_bonus": "persecución de presas x0,3 (dispara a los que huyen)"
     },
@@ -1163,7 +1151,8 @@
     "lose_on_death": [
       "la entrada pagada",
       "la carga que llevabas (vuelve al almacén, no se pierde)"
-    ]
+    ],
+    "bear_fall": "ver data/osos.json, bloque caida"
   },
   "arena": {
     "requires_card": 14,
@@ -1172,7 +1161,7 @@
       "items": {
         "firewood_any": 60,
         "wood_ancient": 16,
-        "meat_bear": 16
+        "meat_bear": 8
       }
     },
     "partial_payment_kept_until_death": true,
@@ -1317,5 +1306,31 @@
     "max_discount": 0.3,
     "applies_to": "todo menos combate",
     "shown_as": "precio del círculo que baja con una hoja que cae"
+  },
+  "structures": {
+    "_nota": "Estructuras que crecen (B6). niveles: contrataciones que suben el conjunto de nivel (1, 4, 8). piezas: por id de mejora (o nivel_N) las piezas que activa. toldo_desde: la contratación que trae el toldo del mostrador (null = siempre). apagar: true oculta todo el sistema.",
+    "apagar": false,
+    "toldo_desde": "vendedor",
+    "niveles": [1, 4, 8],
+    "ahumadero_mejora": "ahumadero",
+    "piezas": {
+      "nivel_0": ["nivel_0/carbonera_apagada", "nivel_0/fogata_fria", "nivel_0/fogata_fria_2", "nivel_0/fogata_fria_3"],
+      "vendedor": ["vendedor/liston_lazo", "vendedor/tienda", "vendedor/fogata_encendida"],
+      "vendedor_2": ["vendedor_2/repisa", "vendedor_2/banco"],
+      "lenador": ["lenador/lenera_techo", "lenador/carbonera_encendida", "lenador/tienda", "lenador/tajo_hacha"],
+      "lenador_2": ["lenador_2/lenera", "lenador_2/lenera_techo", "lenador_2/tienda"],
+      "lenador_3": ["lenador_3/carbonera_grande", "lenador_3/pila_troncos"],
+      "cazador": ["cazador/percha", "cazador/tienda", "cazador/bastidor_pieles"],
+      "cazador_2": ["cazador_2/percha", "cazador_2/tienda"],
+      "cazador_3": ["cazador_3/ahumadero", "cazador_3/perchero_trampas"],
+      "cajera": ["cajera/caja_farol", "cajera/tienda"],
+      "cajera_2": ["cajera_2/caja_farol", "cajera_2/barandal", "cajera_2/farol_poste"],
+      "carretero": ["carretero/cobertizo", "carretero/rodadas", "carretero/rodadas_2", "carretero/liston_estaca"],
+      "carretero_2": ["carretero_2/cobertizo", "carretero_2/empedrado", "carretero_2/poste_indicador"],
+      "nivel_1": ["nivel_1/piso_tablas", "nivel_1/liston_lazo", "nivel_1/fogata_encendida", "nivel_1/tronco", "nivel_1/tronco_2"],
+      "nivel_2": ["nivel_2/cerca_troncos", "nivel_2/farol_poste", "nivel_2/cerca_troncos_2", "nivel_2/cerca_troncos_3", "nivel_2/tendedero", "nivel_2/fogata_encendida"],
+      "nivel_3": ["nivel_3/letrero_grande", "nivel_3/banderines", "nivel_3/banderines_2", "nivel_3/banderines_3", "nivel_3/casa_comunal"],
+      "ahumadero": ["cazador_3/ahumadero"]
+    }
   }
 }

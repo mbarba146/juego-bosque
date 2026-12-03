@@ -2,10 +2,10 @@
 // La vendedora y el cajero no son figuras que caminen: son niveles del mostrador (mostrador.ts) que el dibujo pinta en su caja.
 // Aquí viven los que se mueven por el mundo:
 //   leñador y cazadora: seek -> walk -> work -> (return si la carga está llena) -> seek; rest si el almacén ya está lleno
-//   carretero:          wait -> down -> up -> wait (recoge lo que dejas en el puesto de acopio y lo baja a la base)
+//   carretero:          wait -> down -> unload -> up -> wait (recoge lo que dejas en el puesto de acopio y lo baja a la base por su carril)
 // Los empleados NO sueltan cartas: ninguna de sus acciones llama a registerAction.
 import { addStock, sellableCount } from './almacen';
-import { clamp, dist } from './estado';
+import { dist } from './estado';
 import { currentReserve } from './mostrador';
 import type { Animal, Employee, EmployeeKind, GameData, Item, State, Stats, Tree, WorkerCfg } from './tipos';
 
@@ -30,11 +30,17 @@ export function syncEmployees(state: State, data: GameData, stats: Stats): void 
     const have = state.employees.filter(e => e.kind === kind).length;
     const pos = data.layout.upgrade_circles[kind] ?? data.layout.counter;
     for (let i = have; i < want; i++) {
-      const x = Array.isArray(pos) ? pos[0] : data.layout.counter.stand_x;
-      const y = Array.isArray(pos) ? pos[1] : data.layout.counter.stand_y;
+      let spawnDx = data.balance.employees.shared.spawn_dx;
+      let x = Array.isArray(pos) ? pos[0] : data.layout.counter.stand_x;
+      let y = Array.isArray(pos) ? pos[1] : data.layout.counter.stand_y;
+      if (kind === 'carretero') {
+        const sitios = data.layout.landmarks.drop_wait;
+        [x, y] = sitios[Math.min(i, sitios.length - 1)];
+        spawnDx = 0;
+      }
       state.employees.push({
-        id: state.nextEmployeeId++, kind, idx: i, x: x + i * data.balance.employees.shared.spawn_dx, y, face: 1,
-        phase: kind === 'carretero' ? 'wait' : 'seek', target: 0, hitT: 0, chaseT: 0, t: 0, carry: [],
+        id: state.nextEmployeeId++, kind, idx: i, x: x + i * spawnDx, y, face: 1,
+        phase: kind === 'carretero' ? 'wait' : 'seek', seg: 0, target: 0, hitT: 0, chaseT: 0, t: 0, carry: [],
       });
     }
   }
@@ -159,44 +165,90 @@ function updateWorker(state: State, data: GameData, stats: Stats, e: Employee, d
   }
 }
 
+/** Ruta del carretero `idx` por tramos: sale de su sitio de espera, baja por el carril de bajada y llega al muelle (`up` = false); la de vuelta usa el carril de subida. El primer punto es el de partida. */
+export function rutaCarretero(data: GameData, idx: number, up: boolean): [number, number][] {
+  const lm = data.layout.landmarks;
+  const sitio = lm.drop_wait[Math.min(Math.max(idx, 0), lm.drop_wait.length - 1)];
+  const dock = lm.cart_dock;
+  if (!up) return [[sitio[0], sitio[1]], [lm.cart_lane_down_x, sitio[1]], [lm.cart_lane_down_x, dock[1]], [dock[0], dock[1]]];
+  return [[dock[0], dock[1]], [lm.cart_lane_up_x, dock[1]], [lm.cart_lane_up_x, sitio[1]], [sitio[0], sitio[1]]];
+}
+
+/** Avanza por la ruta a velocidad real; `e.seg` es el punto al que va. Devuelve true al llegar al final. */
+function recorre(e: Employee, ruta: [number, number][], speed: number, dt: number): boolean {
+  let rem = speed * dt;
+  while (e.seg < ruta.length) {
+    const [tx, ty] = ruta[e.seg];
+    const d = dist(e.x, e.y, tx, ty);
+    if (Math.abs(tx - e.x) > 0.5) e.face = tx > e.x ? 1 : -1;
+    if (d <= rem) { e.x = tx; e.y = ty; rem -= d; e.seg++; continue; }
+    e.x += ((tx - e.x) / d) * rem;
+    e.y += ((ty - e.y) / d) * rem;
+    return false;
+  }
+  return true;
+}
+
+/** El que lleva más tiempo esperando (empate: el de menor idx) es el único que carga. */
+function turnoDeCarga(state: State): Employee | null {
+  let head: Employee | null = null;
+  for (const o of state.employees) {
+    if (o.kind !== 'carretero' || o.phase !== 'wait') continue;
+    if (!head || o.t > head.t + 1e-9 || (Math.abs(o.t - head.t) <= 1e-9 && o.idx < head.idx)) head = o;
+  }
+  return head;
+}
+
+/** Margen bajo el sitio de espera más bajo donde el que sube ya cruza el carril de bajada. */
+const CRUCE_PX = 30;
+
+/** Otro carretero baja por la zona de espera, donde la entrada de quien sube cruzaría su carril. */
+function cruceOcupado(state: State, data: GameData): boolean {
+  const yTope = Math.max(...data.layout.landmarks.drop_wait.map(q => q[1])) + CRUCE_PX;
+  return state.employees.some(o => o.kind === 'carretero' && o.phase === 'down' && o.y <= yTope);
+}
+
+// Campos del carretero: t = tiempo esperando en el sitio; hitT = cuenta de carga (desde la primera pieza); chaseT = tiempo desde que salió.
 function updateCarretero(state: State, data: GameData, e: Employee, dt: number): void {
   const cfg = data.balance.employees.carretero;
-  const box = data.layout.landmarks.drop_box;
-  const dep = data.layout.counter;
-  const trip = cfg.trip_px / cfg.walk_speed;
   switch (e.phase) {
-    case 'wait':
-      e.x = box[0]; e.y = box[1];
-      // Espera load_wait_s tras la primera pieza (o a tener la carreta llena) para llevar una tanda y no una pieza.
-      if (state.dropBox.length === 0) { e.t = 0; break; }
+    case 'wait': {
+      const sitio = data.layout.landmarks.drop_wait;
+      const p = sitio[Math.min(e.idx, sitio.length - 1)];
+      e.x = p[0]; e.y = p[1];
       e.t += dt;
-      if (e.t >= cfg.load_wait_s || state.dropBox.length >= cfg.carry) {
+      if (turnoDeCarga(state) !== e) { e.hitT = 0; break; }
+      // Separación mínima: nadie sale hasta que el anterior lleve min_gap_s en camino.
+      // Y nadie sale mientras otro termina de subir por esa zona: las horizontales de entrada cruzan el carril de bajada.
+      const yTope = Math.max(...sitio.map(q => q[1])) + CRUCE_PX;
+      const bloqueado = state.employees.some(o => o !== e && o.kind === 'carretero'
+        && ((o.phase === 'down' && o.chaseT < cfg.min_gap_s) || (o.phase === 'up' && o.y <= yTope)));
+      if (state.dropBox.length === 0 || bloqueado) { e.hitT = 0; break; }
+      e.hitT += dt;
+      if (e.hitT >= cfg.load_wait_s || state.dropBox.length >= cfg.carry) {
         e.carry = state.dropBox.splice(0, cfg.carry);
-        e.phase = 'down';
-        e.t = 0;
+        state.events.push({ t: 'cart_load', id: e.id, n: e.carry.length, x: e.x, y: e.y });
+        e.phase = 'down'; e.seg = 1; e.t = 0; e.hitT = 0; e.chaseT = 0;
       }
       break;
-    case 'down': {
+    }
+    case 'down':
+      e.chaseT += dt;
+      if (recorre(e, rutaCarretero(data, e.idx, false), cfg.walk_speed, dt)) { e.phase = 'unload'; e.t = 0; }
+      break;
+    case 'unload':
       e.t += dt;
-      const k = clamp(e.t / trip, 0, 1);
-      e.x = box[0] + (dep.deposit_x - box[0]) * k;
-      e.y = box[1] + (dep.deposit_y - box[1]) * k;
-      if (e.t >= trip) {
+      if (e.t >= cfg.unload_s) {
         for (const item of e.carry) addStock(state, item);
+        state.events.push({ t: 'cart_unload', id: e.id, n: e.carry.length, x: e.x, y: e.y });
         e.carry = [];
-        e.phase = 'up';
-        e.t = 0;
+        e.phase = 'up'; e.seg = 1; e.t = 0;
       }
       break;
-    }
-    case 'up': {
-      e.t += dt;
-      const k = clamp(e.t / trip, 0, 1);
-      e.x = dep.deposit_x + (box[0] - dep.deposit_x) * k;
-      e.y = dep.deposit_y + (box[1] - dep.deposit_y) * k;
-      if (e.t >= trip) e.phase = 'wait';
+    case 'up':
+      if (e.seg === 3 && cruceOcupado(state, data)) break; // espera en el carril de subida: la entrada cruza el carril de bajada
+      if (recorre(e, rutaCarretero(data, e.idx, true), cfg.walk_speed, dt)) { e.phase = 'wait'; e.seg = 0; e.t = 0; e.hitT = 0; }
       break;
-    }
     default:
       e.phase = 'wait';
   }

@@ -3,7 +3,7 @@
 import * as Phaser from 'phaser';
 import { dist, queueSlotX, readCards } from '../game/estado';
 import { banderasFinal, pasoActual, progresoPaso } from '../game/final';
-import { fraseCliente, textoObjeto, tramoClientes } from '../game/narrativa/reacciones';
+import { fraseCliente, textoEmpleado, textoObjeto, tramoClientes } from '../game/narrativa/reacciones';
 import { textos } from '../game/narrativa/textos';
 import type { GameData, Pos, State } from '../game/tipos';
 import { PAL, hexNum } from './paleta';
@@ -26,6 +26,7 @@ export class Reacciones {
   private readonly niebla: Phaser.GameObjects.Image[] = [];
   private tacto: Phaser.GameObjects.Image | null = null;
   private tactoKey = '';
+  private tactoFondo: Phaser.GameObjects.Image | null = null;
   private frase: Phaser.GameObjects.Image | null = null;
   private fraseFondo: Phaser.GameObjects.Image | null = null;
   private fraseHasta = -1;
@@ -70,25 +71,41 @@ export class Reacciones {
   /** Texto al tocar el objeto más cercano dentro del alcance (uno a la vez). */
   private syncTacto(st: State): void {
     const lm = this.data.layout.landmarks;
-    const objs: [string, Pos][] = [['conejo_madera', lm.conejo_madera], ['liston', lm.liston], ['encino', lm.encino]];
+    const objs: [string, Pos][] = [['conejo_madera', lm.conejo_madera], ['liston', lm.liston], ['encino', lm.encino], ['carbonera', this.data.layout.structures.carbonera_tacto]];
     let texto: string | null = null;
     let pos: Pos | null = null;
+    let dy = -30;
     if (st.mode === 'play' && !st.arena.terminado) {
       for (const [id, p] of objs) {
         if (id === 'conejo_madera' && st.arena.won) continue;
         if (dist(st.player.x, st.player.y, p[0], p[1]) > lm.reaccion_range) continue;
         texto = textoObjeto(id, readCards(st));
         pos = p;
+        dy = lm.reaccion_dy[id] ?? dy;
         break;
       }
+      // Los empleados también hablan al acercarse ("Lo que usted diga." y, desde la carta 8, "Yo también firmé.").
+      if (!texto) {
+        let mejor = lm.reaccion_range;
+        for (const e of st.employees) {
+          const d = dist(st.player.x, st.player.y, e.x, e.y);
+          if (d > mejor) continue;
+          mejor = d; texto = textoEmpleado(readCards(st)); pos = [e.x, e.y];
+        }
+      }
     }
-    if (!texto || !pos) { this.tacto?.setVisible(false); this.tactoKey = ''; return; }
+    if (!texto || !pos) { this.tacto?.setVisible(false); this.tactoFondo?.setVisible(false); this.tactoKey = ''; return; }
     if (texto !== this.tactoKey) {
       this.tactoKey = texto;
       this.tacto?.destroy();
       this.tacto = this.texto(texto, PAL.w, 8);
     }
-    this.tacto?.setVisible(true).setPosition(Math.round(pos[0]), Math.round(pos[1] - 30));
+    const mitad = (this.tacto?.width ?? 0) / 2 + 4; // sin salirse del mundo
+    const tx = Math.round(Math.min(Math.max(pos[0], mitad), this.data.balance.world.width - mitad)), ty = Math.round(pos[1] + dy);
+    this.tacto?.setVisible(true).setPosition(tx, ty).setDepth(DEPTH_FX + 0.1);
+    // Placa ciruela como la de las líneas de la pelea: el texto claro se lee también sobre la nieve.
+    this.tactoFondo ??= this.scene.add.image(0, 0, 'pixel').setTint(0x3b2433).setAlpha(0.85).setDepth(DEPTH_FX);
+    this.tactoFondo.setVisible(true).setPosition(tx, ty).setDisplaySize((this.tacto?.width ?? 0) + 4, (this.tacto?.height ?? 0) + 2);
   }
 
   /** Frase corta sobre un cliente que espera, como mucho una cada frase_cada_s. */

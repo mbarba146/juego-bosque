@@ -306,7 +306,7 @@ describe('guardado manipulado', () => {
 
   it('otra versión del guardado se descarta', () => {
     expect(alterada((_s, top) => { top.version = 1; })).toBeNull();
-    expect(alterada((_s, top) => { top.version = 3; })).toBeNull();
+    expect(alterada((_s, top) => { top.version = 4; })).toBeNull();
     expect(alterada((_s, top) => { delete top.version; })).toBeNull();
   });
 });

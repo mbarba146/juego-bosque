@@ -239,11 +239,11 @@ describe('detalles de la fase 1', () => {
     expect(c.zonas.filter((z) => z.tipo === 'frena')).toHaveLength(3);
   });
 
-  it('raíces: dejan un muro sólido de 3 s que bloquea perdigones', () => {
+  it('raíces: dejan un resto que no es sólido ni corta perdigones y dura lo que dicen los datos', () => {
     const m = hastaActivo(esp('raices')).zonas.find((z) => z.tipo === 'muro')!;
-    expect(m.solida).toBe(true);
-    expect(m.bloqueaPerdigones).toBe(true);
-    expect(m.activaMs).toBe(3000);
+    expect(m.solida).toBe(false);
+    expect(m.bloqueaPerdigones).toBe(false);
+    expect(m.activaMs).toBe(atq('raices').muro_ms);
   });
 
   it('raíces: la franja queda 24 px detrás del jugador, perpendicular al eje', () => {
@@ -265,29 +265,50 @@ describe('detalles de la fase 1', () => {
     expect(n / 200).toBeLessThan(0.7);
   });
 
-  it('silla: empuja 48 px hacia la mesa', () => {
+  it('silla: empuja empuje_px del centro hacia el cerco', () => {
     const c = preparar(esp('silla'));
+    c.jugador.x = 60;
+    c.jugador.y = 0;
     const v = DEFS.silla.empuje!(c, cfg, atq('silla'))!;
-    expect(Math.hypot(v.x, v.y)).toBeCloseTo(48, 6);
-    expect(v.x).toBeLessThan(0);
+    expect(Math.hypot(v.x, v.y)).toBeCloseTo(atq('silla').empuje_px!, 6);
+    expect(v.x).toBeGreaterThan(0);
+    expect(v.y).toBeCloseTo(0, 6);
   });
 
-  it('silla: si te deja a menos de 30 px de la mesa, el siguiente ataque es el abrazo', () => {
+  it('silla: si te deja a menos de silla_a_abrazo_si_cerca_cerco_px del cerco, fuerza combos.silla_fuerza con su aviso completo', () => {
     const c = preparar(esp('silla'));
-    c.jugador.x = -30;
-    c.jugador.y = -10;
-    c.jefe.x = -10;
-    c.jefe.y = -10;
+    const J = cfg.jefe.combos;
+    expect(J.silla_fuerza).toBe('raices');
+    c.jefe.x = 0;
+    c.jefe.y = 0;
+    c.jugador.x = cfg.arena.radio_px - J.silla_a_abrazo_si_cerca_cerco_px - atq('silla').empuje_px! + 2;
+    c.jugador.y = 0;
     c.jefe.forzado = 'silla';
     c.jefe.tEstado = 1e6;
     paso(c);
     while (c.jefe.estado !== 'RECUPERACION') paso(c);
-    expect(c.jefe.forzado).toBe('abrazo');
+    expect(c.jefe.forzado).toBe(J.silla_fuerza);
+    // El ataque forzado no se salta el aviso: al elegirlo empieza en TELEGRAPH y dura su telegraph_ms completo.
+    c.jefe.tEstado = 1e6;
+    c.jefe.estado = 'NEUTRAL';
+    paso(c);
+    expect(c.jefe.estado).toBe('TELEGRAPH');
+    expect(c.jefe.ataque).toBe('raices');
+    let ms = DT;
+    while (c.jefe.estado === 'TELEGRAPH') {
+      paso(c);
+      ms += DT;
+    }
+    expect(c.jefe.estado).toBe('ACTIVO');
+    expect(ms).toBeGreaterThanOrEqual(atq('raices').telegraph_ms - DT);
   });
 
-  it('silla: si no te alcanza no fuerza nada', () => {
+  it('silla: si el empujón te deja lejos del cerco no fuerza nada', () => {
     const c = preparar(esp('silla'));
-    c.jugador.x = 70; // al alcance de la silla y lejos de la mesa
+    c.jefe.x = 0;
+    c.jefe.y = 0;
+    c.jugador.x = 20; // al alcance de la silla; el empujón lo lleva a 68 px del centro, a 52 del cerco
+    c.jugador.y = 0;
     iniciar(c, esp('silla'));
     while (c.jefe.estado !== 'RECUPERACION') paso(c);
     expect(c.jefe.forzado).toBeNull();
@@ -295,10 +316,10 @@ describe('detalles de la fase 1', () => {
 });
 
 describe('detalles de las fases 2 y 3', () => {
-  it('pinos: cuatro círculos de 10 px, sólidos 5 s, el último sobre el jugador', () => {
+  it('pinos: cuatro círculos de 10 px, restos no sólidos que duran lo que dicen los datos, el último sobre el jugador', () => {
     const m = hastaActivo(esp('pinos')).zonas.filter((z) => z.tipo === 'muro');
     expect(m).toHaveLength(4);
-    expect(m.every((z) => z.solida && z.bloqueaPerdigones && z.activaMs === 5000)).toBe(true);
+    expect(m.every((z) => !z.solida && !z.bloqueaPerdigones && z.activaMs === atq('pinos').obstaculo_ms)).toBe(true);
     expect(m[3].x).toBeCloseTo(110, 6);
   });
 

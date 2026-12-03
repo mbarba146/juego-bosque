@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avanzar, cfg, nuevo, paso } from './ayuda';
+import { avanzar, cfg, cfgSolidos, nuevo, paso } from './ayuda';
 import { esInvulnerable, golpearJugador } from '../../../src/game/combate/jugador';
 
 function enRodada(tRodada: number) {
@@ -30,7 +30,7 @@ describe('rodada', () => {
     expect(y0 - c.jugador.y).toBeCloseTo(40, 3);
   });
 
-  it('el cuerpo del jefe no estorba al rodar, pero los sólidos sí', () => {
+  it('el cuerpo del jefe no estorba al rodar; los sólidos de la config, si los hay, sí', () => {
     const c = nuevo();
     c.jefe.x = 0;
     c.jefe.y = 70;
@@ -38,11 +38,19 @@ describe('rodada', () => {
     c.jugador.y = 100;
     avanzar(c, 400, { rodar: true, dx: 0, dy: -1 });
     expect(c.jugador.y).toBeCloseTo(60, 3);
-    const m = nuevo();
+    // Con una config que marca la lumbre como sólida, la rodada no la cruza; con la real (sin sólidos) sí.
+    const m = nuevo(undefined, 7, cfgSolidos);
     m.jugador.x = 0;
     m.jugador.y = 22;
-    avanzar(m, 400, { rodar: true, dx: 0, dy: -1 });
+    avanzar(m, 400, { rodar: true, dx: 0, dy: -1 }, 10, cfgSolidos);
     expect(m.jugador.y).toBeGreaterThanOrEqual(cfg.arena.lumbre.radio_px + 5 - 1e-6);
+    const l = nuevo();
+    l.jefe.x = 100;
+    l.jefe.y = 100;
+    l.jugador.x = 0;
+    l.jugador.y = 22;
+    avanzar(l, 400, { rodar: true, dx: 0, dy: -1 });
+    expect(l.jugador.y).toBeLessThan(0);
   });
 
   it('tras rodar hay 150 ms de recuperación sin rodar', () => {

@@ -1,12 +1,11 @@
 // Avisos en el suelo de la arena (arte-v2 §3.5): zona rayada con contorno en `d` que se llena del origen al borde.
 // Siempre sale de la forma que trae la zona (o, si el ataque no creó zona, del área del ataque en data/combate.json).
 // La rasterización es pura (sin Phaser): se prueba sin navegador. El dibujo vuelca el resultado a una textura de canvas.
-import * as Phaser from 'phaser';
 import { puntoEnCirculo, puntoEnCono, puntoEnFranja, puntoEnRect } from '../../game/combate/geometria';
 import type { ConfigCombate, EstadoCombate, Vec, Zona } from '../../game/combate/tipos';
 import type { FormaZona } from '../../game/combate/tipos_jefe';
 import { PAL_ARENA } from './paleta_arena';
-import { ESCALON_PX, zonaCobija } from './texturas_codigo';
+import { ESCALON_PX } from './texturas_codigo';
 
 /** Forma de un aviso, relativa a su origen (0,0). */
 export type FormaAviso = FormaZona;
@@ -69,34 +68,74 @@ export function escalonDe(f: FormaAviso, avance: number): number {
   return Math.max(0, Math.floor((Math.max(0, avance) * alcanceDe(f)) / ESCALON_PX));
 }
 
+/** Colores propios del rayado (clave de PAL_ARENA → hex): el monte los cambia por unos que se leen sobre la nieve. */
+export type PaletaAviso = Partial<Record<'d' | 'q' | 'o' | 'e', string>>;
+
+/** Sobre la nieve `j` no se leen `q` ni `o` (guia.md): por alcanzar `z`, alcanzado `e`, golpe `d`; el contorno sigue en `d`. */
+export const PALETA_NIEVE_AVISO: PaletaAviso = { q: PAL_ARENA.z, o: PAL_ARENA.e, e: PAL_ARENA.d };
+
+/** Recorte circular: la forma nace en (x, y) del mundo y no se dibuja a `radio` o más del centro de la arena (el borde duro). */
+export interface Recorte { x: number; y: number; radio: number }
+
+/** Extras del dibujo: rayas de 1 o 2 px, recorte al borde duro y estilo (el hielo que queda del vaso y el charco de la manta). */
+export interface ExtraAviso { rayaPx?: 1 | 2; recorte?: Recorte; estilo?: 'aviso' | 'hielo' | 'charco' | 'vaso' }
+
+/** Si la forma, puesta en (x, y), sale del círculo de `radio` (su caja tiene una esquina fuera). */
+export function sobresale(f: FormaAviso, x: number, y: number, radio: number): boolean {
+  const c = cajaDe(f);
+  return [[c.x0, c.y0], [c.x1, c.y0], [c.x0, c.y1], [c.x1, c.y1]].some(([u, v]) => Math.hypot(x + u, y + v) >= radio);
+}
+
+/** Opacidad (0..1) del relleno del vaso de agua: la zona tiene su tamaño final desde el primer cuadro y solo se llena la opacidad. */
+export function opacidadVaso(f: FormaAviso, escalon: number): number {
+  return OPACIDAD_VASO_MIN + (1 - OPACIDAD_VASO_MIN) * Math.min(1, escalon / escalonesDe(f));
+}
+const OPACIDAD_VASO_MIN = 0.3;
+
+/** Margen que `nuevaZona` suma a la vida de los avisos (tipos_jefe.ts). */
+export const AVISO_MARGEN_MS = 1000;
+
+/** Avance (0..1) del llenado de una zona: los avisos suben durante sus ms reales (activaMs menos el margen); lo que ya pega va lleno. */
+export function avanceZona(tipo: string | undefined, tMs: number, activaMs: number): number {
+  return tipo === 'aviso' ? Math.min(1, Math.max(0, tMs / Math.max(1, activaMs - AVISO_MARGEN_MS))) : 1;
+}
+
 /**
  * Rasteriza el aviso en un arreglo RGBA (w*h*4). Contorno `d` de 1 a 2 px; rayado diagonal de periodo 4 en `q` (por
- * alcanzar), `o` (alcanzado) o `e` (golpe). Los píxeles fuera de la forma quedan transparentes.
+ * alcanzar), `o` (alcanzado) o `e` (golpe). Los píxeles fuera de la forma (o del recorte) quedan transparentes.
+ * Estilo `hielo`: damero `f` con brillos `x` en las rayas, sin contorno. Estilo `charco`: `p` tramado al 50 % con borde `z`.
  */
-export function rasterAviso(f: FormaAviso, escalon: number, contorno: 1 | 2 = 2): { w: number; h: number; ox: number; oy: number; rgba: Uint8ClampedArray } {
+export function rasterAviso(f: FormaAviso, escalon: number, contorno: 1 | 2 = 2, paleta: PaletaAviso = {}, extra: ExtraAviso = {}): { w: number; h: number; ox: number; oy: number; rgba: Uint8ClampedArray } {
   const c = cajaDe(f);
   const w = c.x1 - c.x0, h = c.y1 - c.y0;
   const rgba = new Uint8ClampedArray(w * h * 4);
   const golpe = escalon >= escalonesDe(f);
   const alcanzado = escalon * ESCALON_PX;
+  const rec = extra.recorte, grueso = extra.rayaPx === 2, estilo = extra.estilo ?? 'aviso';
   const dentro = (x: number, y: number): boolean => dentroDe(f, { x: c.x0 + x + 0.5, y: c.y0 + y + 0.5 });
   const color = (k: string): [number, number, number] => {
-    const n = parseInt(PAL_ARENA[k].slice(1), 16);
+    const n = parseInt((paleta[k as keyof PaletaAviso] ?? PAL_ARENA[k]).slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
-  const pon = (x: number, y: number, k: string): void => {
+  const pon = (x: number, y: number, k: string, a = 255): void => {
     const [r, g, b] = color(k), i = (y * w + x) * 4;
-    rgba[i] = r; rgba[i + 1] = g; rgba[i + 2] = b; rgba[i + 3] = 255;
+    rgba[i] = r; rgba[i + 1] = g; rgba[i + 2] = b; rgba[i + 3] = a;
   };
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       if (!dentro(x, y)) continue;
+      if (rec && Math.hypot(rec.x + c.x0 + x + 0.5, rec.y + c.y0 + y + 0.5) >= rec.radio) continue;
+      const par = (((c.x0 + x + c.y0 + y) % 4) + 4) % 4;
+      const raya = grueso ? par < 2 : par === 0;
+      if (estilo === 'hielo') { if ((x + y) % 2 === 0) pon(x, y, 'f'); else if (raya) pon(x, y, 'x'); continue; }
       let borde = false;
       for (let k = 1; k <= contorno && !borde; k++) {
         borde = !dentro(x + k, y) || !dentro(x - k, y) || !dentro(x, y + k) || !dentro(x, y - k);
       }
+      if (estilo === 'charco') { if (borde) pon(x, y, 'z'); else if ((x + y) % 2 === 0) pon(x, y, 'p'); continue; }
       if (borde) { pon(x, y, 'd'); continue; }
-      if ((x + y) % 4 !== 0) continue;
+      if (estilo === 'vaso') { pon(x, y, 'e', Math.round(255 * opacidadVaso(f, escalon))); continue; }
+      if (!raya) continue;
       const d = distLlenado(f, { x: c.x0 + x + 0.5, y: c.y0 + y + 0.5 });
       pon(x, y, golpe ? 'e' : escalon > 0 && d <= alcanzado ? 'o' : 'q');
     }
@@ -104,13 +143,15 @@ export function rasterAviso(f: FormaAviso, escalon: number, contorno: 1 | 2 = 2)
   return { w, h, ox: c.x0, oy: c.y0, rgba };
 }
 
-/** Clave de caché de un aviso: forma redondeada y escalón. */
-export function claveAviso(f: FormaAviso, escalon: number): string {
-  if (f.tipo === 'circulo') return `c${R(f.r)}:${escalon}`;
-  if (f.tipo === 'rect') return `r${R(f.ancho)}x${R(f.alto)}:${escalon}`;
-  if (f.tipo === 'franja') return `f${R(f.ax)},${R(f.ay)},${R(f.bx)},${R(f.by)},${R(f.ancho)}:${escalon}`;
+/** Clave de caché de un aviso: forma redondeada, escalón, estilo y (solo si el recorte cambia el dibujo) dónde está. */
+export function claveAviso(f: FormaAviso, escalon: number, extra: ExtraAviso = {}): string {
+  const r = extra.recorte && sobresale(f, extra.recorte.x, extra.recorte.y, extra.recorte.radio) ? `@${Math.round(extra.recorte.x)},${Math.round(extra.recorte.y)}` : '';
+  const e = `${extra.estilo ?? 'a'}${extra.rayaPx ?? 1}${r}`;
+  if (f.tipo === 'circulo') return `c${R(f.r)}:${escalon}:${e}`;
+  if (f.tipo === 'rect') return `r${R(f.ancho)}x${R(f.alto)}:${escalon}:${e}`;
+  if (f.tipo === 'franja') return `f${R(f.ax)},${R(f.ay)},${R(f.bx)},${R(f.by)},${R(f.ancho)}:${escalon}:${e}`;
   const g = Math.round((Math.atan2(f.dir.y, f.dir.x) * 180) / Math.PI / 3) * 3;
-  return `k${R(f.r)},${f.anguloGrados},${g}:${escalon}`;
+  return `k${R(f.r)},${f.anguloGrados},${g}:${escalon}:${e}`;
 }
 
 /** Forma de un ataque que no creó zona, a partir del área de data/combate.json y la dirección fijada al inicio del aviso. */
@@ -124,95 +165,4 @@ export function formaDeAtaque(cfg: ConfigCombate, fase: number, ataque: string, 
     return { tipo: 'cono', r, anguloGrados: ang || 180, dir: { x: dir.x / l, y: dir.y / l } };
   }
   return null;
-}
-
-
-// ---- Dibujo en Phaser --------------------------------------------------------------------------------------------
-
-const MAX_CACHE = 160;
-
-/** Pinta los avisos, zonas persistentes y la cobija. Una imagen por zona, reutilizadas entre cuadros. */
-export class AvisosArena {
-  private readonly imgs: Phaser.GameObjects.Image[] = [];
-  private readonly cache: string[] = [];
-
-  constructor(private readonly scene: Phaser.Scene) {}
-
-  private textura(f: FormaAviso, escalon: number): { key: string; ox: number; oy: number } {
-    const key = `aviso:${claveAviso(f, escalon)}`;
-    const c = cajaDe(f);
-    if (!this.scene.textures.exists(key)) {
-      const r = rasterAviso(f, escalon);
-      const tex = this.scene.textures.createCanvas(key, r.w, r.h);
-      if (tex) {
-        const ctx = tex.getContext();
-        const im = ctx.createImageData(r.w, r.h);
-        im.data.set(r.rgba);
-        ctx.putImageData(im, 0, 0);
-        tex.refresh();
-        this.cache.push(key);
-        if (this.cache.length > MAX_CACHE) {
-          const viejo = this.cache.shift() as string;
-          if (this.scene.textures.exists(viejo)) this.scene.textures.remove(viejo);
-        }
-      }
-    }
-    return { key, ox: c.x0, oy: c.y0 };
-  }
-
-  private imagen(i: number): Phaser.GameObjects.Image {
-    let im = this.imgs[i];
-    if (!im) {
-      im = this.scene.add.image(0, 0, 'arena_px').setOrigin(0, 0);
-      this.imgs[i] = im;
-    }
-    return im.setVisible(true).setAlpha(1).setFlipX(false);
-  }
-
-  /** Pone una forma en el suelo. Los avisos van bajo todo lo que tiene altura (depth negativo). */
-  private poner(i: number, f: FormaAviso, x: number, y: number, escalon: number): void {
-    const t = this.textura(f, escalon);
-    this.imagen(i).setTexture(t.key).setPosition(Math.round(x + t.ox), Math.round(y + t.oy)).setDepth(-5000);
-  }
-
-  actualizar(c: EstadoCombate, cfg: ConfigCombate): void {
-    let n = 0;
-    const idsConZona = new Set<string>();
-    for (const z of c.zonas as Zona[]) {
-      idsConZona.add(z.dueno);
-      const activa = z.tMs >= z.avisoMs;
-      if (z.dueno === 'cobija' && activa && z.forma.tipo === 'circulo') {
-        const d = z.forma.r * 2;
-        const key = `cobija:${d}:${Math.floor(c.tMs / 500) % 2}`;
-        if (!this.scene.textures.exists(key)) {
-          const filas = zonaCobija((Math.floor(c.tMs / 500) % 2) as 0 | 1, d, d);
-          const tex = this.scene.textures.createCanvas(key, d, d);
-          if (tex) {
-            const ctx = tex.getContext(), im = ctx.createImageData(d, d);
-            filas.forEach((fila, y) => [...fila].forEach((ch, x) => {
-              if (ch === '.') return;
-              const v = parseInt(PAL_ARENA[ch].slice(1), 16), k = (y * d + x) * 4;
-              im.data[k] = (v >> 16) & 255; im.data[k + 1] = (v >> 8) & 255; im.data[k + 2] = v & 255; im.data[k + 3] = 255;
-            }));
-            ctx.putImageData(im, 0, 0);
-            tex.refresh();
-          }
-        }
-        this.imagen(n++).setTexture(key).setPosition(Math.round(z.x - z.forma.r), Math.round(z.y - z.forma.r)).setDepth(-5000);
-        continue;
-      }
-      const nivel = activa ? 1 : z.tMs / Math.max(1, z.avisoMs);
-      this.poner(n++, z.forma, z.x, z.y, escalonDe(z.forma, nivel));
-    }
-    const j = c.jefe;
-    if (j.ataque && (j.estado === 'TELEGRAPH' || j.estado === 'ACTIVO') && !idsConZona.has(j.ataque)) {
-      const forma = formaDeAtaque(cfg, j.fase, j.ataque, j.apunta);
-      const at = cfg.jefe.fases.find(f => f.id === j.fase)?.ataques.find(a => a.id === j.ataque);
-      if (forma && at) {
-        const nivel = j.estado === 'ACTIVO' ? 1 : j.tEstado / Math.max(1, at.telegraph_ms);
-        this.poner(n++, forma, j.x, j.y, escalonDe(forma, nivel));
-      }
-    }
-    for (let i = n; i < this.imgs.length; i++) this.imgs[i].setVisible(false);
-  }
 }

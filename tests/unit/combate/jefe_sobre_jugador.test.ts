@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avanzar, cfg } from './ayuda';
+import { avanzar, cfg, cfgSolidos } from './ayuda';
 import { crearCombate } from '../../../src/game/combate/combate';
 import { danarJefe } from '../../../src/game/combate/jefe';
 import type { EstadoCombate } from '../../../src/game/combate/tipos';
@@ -7,8 +7,8 @@ import { extJefe } from '../../../src/game/combate/tipos_jefe';
 
 const sin = { vida: 0, dano: 0, recarga: 0, frascos: 0 };
 
-function fase2(): EstadoCombate {
-  const c = crearCombate(cfg, sin, 4);
+function fase2(conf = cfg): EstadoCombate {
+  const c = crearCombate(conf, sin, 4);
   c.jefe.fase = 2;
   c.jefe.vida = 150;
   c.jefe.estado = 'NEUTRAL';
@@ -44,15 +44,15 @@ describe('el jefe actúa sobre el jugador solo por las funciones del jugador', (
     expect(c.jugador.cartuchos).toBe(cfg.escopeta.capacidad);
   });
 
-  it('el viento no deja al jugador dentro de un sólido', () => {
-    const c = fase2();
+  it('el viento no deja al jugador dentro de un sólido (config con mesa sólida)', () => {
+    const c = fase2(cfgSolidos);
     const e = extJefe(c.jefe);
     e.vientoFase = 'racha';
     e.vientoDir = { x: 0, y: -1 }; // contra la mesa, que está al norte
     c.jefe.vientoMs = cfg.jefe.viento.duracion_ms;
     c.jugador.x = -50;
     c.jugador.y = -24.9;
-    avanzar(c, 1000);
+    avanzar(c, 1000, {}, 10, cfgSolidos);
     const m = cfg.arena.mesa;
     const borde = m.y + m.alto_px / 2 + cfg.jugador.hitbox_radio_px;
     expect(c.jugador.y).toBeGreaterThanOrEqual(borde - 1e-6);

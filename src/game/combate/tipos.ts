@@ -59,6 +59,8 @@ export type EventoCombate =
   | { t: 'bostezo' }
   | { t: 'adormecido' }
   | { t: 'raya_borrada'; raya: number }
+  /** Línea `linea` (desde 1) de la confesión del jefe rendido; el texto es `rendicion<linea>` en textos.json. */
+  | { t: 'confesion'; linea: number }
   | { t: 'cambio_fase'; fase: number }
   | { t: 'transicion_fin'; fase: number }
   | { t: 'rendido' }
@@ -212,10 +214,14 @@ export interface ConfigCombate {
     };
     combos: {
       raices_a_abrazo_prob: number;
-      silla_a_abrazo_si_cerca_mesa_px: number;
+      silla_a_abrazo_si_cerca_cerco_px: number;
+      /** Ataque al que pasa el combo de la silla ("raices" o "abrazo"). */
+      silla_fuerza: string;
       fase2_prob_encadenar: number;
       fase2_max_cadena: number;
     };
+    /** Rendición con confesión: `lineas` frases, una cada `linea_cada_ms`; el jefe camina a `vel_mult` de su velocidad. */
+    rendicion: { lineas: number; linea_cada_ms: number; vel_mult: number };
     viento: { cada_ms: number; aviso_ms: number; duracion_ms: number; empuje_px_s: number; desvio_rodada_grados: number };
     fases: FaseConfig[];
   };

@@ -1,7 +1,11 @@
 // Ayudantes de las pruebas unitarias: datos reales del juego y partidas armadas a mano.
 import balance from '../../data/balance.json';
 import cartas from '../../data/cartas.json';
+import combateJson from '../../data/combate.json';
 import layout from '../../data/mundo_layout.json';
+import ososJson from '../../data/osos.json';
+import { cargarConfig } from '../../src/game/combate/config';
+import { cargarConfigOsos } from '../../src/game/osos/config';
 import { derive, deepestZone, makeCustomer, newState, queueSlotX } from '../../src/game/estado';
 import { step } from '../../src/game/step';
 import type { Balance, Carta, Customer, GameData, Input, Layout, State } from '../../src/game/tipos';
@@ -10,6 +14,8 @@ export const data: GameData = {
   balance: balance as unknown as Balance,
   cartas: cartas.cartas as Carta[],
   layout: layout as unknown as Layout,
+  osos: cargarConfigOsos(ososJson),
+  combate: cargarConfig(combateJson),
 };
 
 export const NO_INPUT: Input = { dx: 0, dy: 0 };

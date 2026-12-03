@@ -2,7 +2,7 @@
 // Ataques de la fase 1 y la ayuda común de los ataques de cono.
 import { rand } from '../rules';
 import { normalizar, rotar } from './geometria';
-import type { AtaqueConfig, EstadoCombate } from './tipos';
+import type { AtaqueConfig, ConfigCombate, EstadoCombate } from './tipos';
 import { avisosDe, extJefe, haciaJugador, nuevaZona, type DefAtaque } from './tipos_jefe';
 
 /** Fija el origen y la dirección del área al inicio del aviso. */
@@ -42,20 +42,22 @@ export function defCono(extra: Partial<DefAtaque> = {}, avance?: (a: AtaqueConfi
 
 const abrazo: DefAtaque = defCono();
 
+/** Distancia del jugador al cerco (el borde de la arena). */
+function alCerco(c: EstadoCombate, cfg: ConfigCombate): number {
+  return cfg.arena.radio_px - Math.hypot(c.jugador.x, c.jugador.y);
+}
+
+/** La silla empuja del centro de la arena hacia el cerco; con el jugador justo en el centro, lejos del jefe. */
 const silla: DefAtaque = defCono({
   empuje(c, _cfg, a) {
-    const m = _cfg.arena.mesa;
-    const d = normalizar({ x: m.x - c.jugador.x, y: m.y - c.jugador.y });
+    const radial = { x: c.jugador.x, y: c.jugador.y };
+    const d = normalizar(Math.hypot(radial.x, radial.y) > 1e-6 ? radial : { x: c.jugador.x - c.jefe.x, y: c.jugador.y - c.jefe.y });
     const px = a.empuje_px ?? 0;
     return { x: d.x * px, y: d.y * px };
   },
-  alTerminar(c, cfg, a) {
-    void a;
+  alTerminar(c, cfg) {
     if (!extJefe(c.jefe).golpeo) return;
-    const m = cfg.arena.mesa;
-    const dx = Math.max(Math.abs(c.jugador.x - m.x) - m.ancho_px / 2, 0);
-    const dy = Math.max(Math.abs(c.jugador.y - m.y) - m.alto_px / 2, 0);
-    if (Math.hypot(dx, dy) <= cfg.jefe.combos.silla_a_abrazo_si_cerca_mesa_px) c.jefe.forzado = 'abrazo';
+    if (alCerco(c, cfg) <= cfg.jefe.combos.silla_a_abrazo_si_cerca_cerco_px) c.jefe.forzado = cfg.jefe.combos.silla_fuerza;
   },
 });
 
@@ -113,8 +115,9 @@ const raices: DefAtaque = (() => {
       const av = avisosDe(c, a.id)[0];
       if (!av) return;
       nuevaZona(c.zonas, c.jefe, { dueno: a.id, x: av.x, y: av.y, forma: av.forma, activaMs: a.activo_ms, dano: a.dano ?? 0, tipo: 'dano' });
+      // Resto de las raíces: ya no es muro (nada es sólido en la arena); `tipo: 'muro'` solo lo cuenta `pinosActivos`.
       nuevaZona(c.zonas, c.jefe, {
-        dueno: a.id, x: av.x, y: av.y, forma: av.forma, activaMs: a.muro_ms ?? 0, tipo: 'muro', solida: true, bloqueaPerdigones: true,
+        dueno: a.id, x: av.x, y: av.y, forma: av.forma, activaMs: a.muro_ms ?? 0, tipo: 'muro', solida: false, bloqueaPerdigones: false,
       });
     },
     alTerminar(c, cfg) {

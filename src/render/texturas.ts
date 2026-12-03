@@ -11,7 +11,7 @@ function rgb(hex: string): [number, number, number] {
 }
 
 /** Texturas de una tira de frames (frames 0..n-1 de izquierda a derecha). */
-function addSheet(scene: Phaser.Scene, key: string, frames: string[][], pal: Record<string, string>): void {
+export function addSheet(scene: Phaser.Scene, key: string, frames: string[][], pal: Record<string, string>): void {
   const h = frames[0].length;
   const w = frames[0][0].length;
   const total = w * frames.length;

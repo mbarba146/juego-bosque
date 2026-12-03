@@ -9,6 +9,8 @@ import { derive, dist } from '../../src/game/estado';
 import { catchUpTarget, costOf, isAvailable, progressOf } from '../../src/game/mejoras';
 import { skipCelebration } from '../../src/game/zonas';
 import { queueOf } from '../../src/game/estado';
+import { enMonte } from '../../src/game/osos/monte';
+import type { Oso } from '../../src/game/osos/tipos';
 import { step } from '../../src/game/step';
 import type { GameData, Input, State } from '../../src/game/tipos';
 
@@ -19,7 +21,7 @@ export const PLAN = [
   'lenador_2', 'ahumadero', 'camino_z5', 'escopeta', 'cuidar_1',
 ];
 
-interface Target { x: number; y: number; kind: 'tree' | 'animal' | 'point'; reach: number; stay?: boolean }
+interface Target { x: number; y: number; kind: 'tree' | 'animal' | 'point' | 'oso'; reach: number; stay?: boolean }
 
 export interface Hito { id: string; t: number }
 
@@ -189,14 +191,16 @@ export class Bot {
     const target = this.pickTarget(wanted, wantInfo?.any ?? false);
     const full = s.carry.length >= stats.capacity || (s.carry.length > 0 && !target);
     const direct = arenaStatus(s, d) === 'payable' && next === null && s.carry.length > 0 && wantInfo !== null
-      && s.carry.some(i => i === 'wood_ancient' || i === 'meat_bear') && (s.carry.length >= stats.capacity - 3);
+      && s.carry.some(i => (i === 'wood_ancient' || i === 'meat_bear') && wanted?.has(i)) && (s.carry.length >= stats.capacity - 3);
     if (direct) { const c = d.layout.landmarks.arena_circle; return { x: c[0], y: c[1], kind: 'point', reach: 4, stay: true }; }
     if (full || (s.carry.length >= Math.ceil(stats.capacity * 0.75) && !wanted)) {
       this.stayT = 0;
       return sellPoint;
     }
 
-    // 5. Talar o cazar.
+    // 5. Talar o cazar. Los osos se cazan primero: sin ellos, los árboles antiguos de su territorio son una trampa.
+    const oso = wanted?.has('meat_bear') && stats.shotgun && s.carry.length < stats.capacity ? this.osoMasCercano() : null;
+    if (oso) return { x: oso.x, y: oso.y, kind: 'oso', reach: 0 };
     if (target) return target;
     if (s.carry.length > 0) return sellPoint;
     // Nada que hacer: esperar junto al mostrador.
@@ -211,7 +215,8 @@ export class Bot {
     if (s.mode !== 'play') { step(s, { dx: 0, dy: 0 }, d); return; }
     const t = this.decide();
     let input: Input = { dx: 0, dy: 0 };
-    if (t) {
+    if (enMonte(s, d)) input = this.controlMonte(t);
+    else if (t) {
       const dd = dist(s.player.x, s.player.y, t.x, t.y);
       if (dd > t.reach) input = { dx: (t.x - s.player.x) / dd, dy: (t.y - s.player.y) / dd };
     }
@@ -224,6 +229,102 @@ export class Bot {
   playUntil(done: () => boolean, maxSeconds: number): void {
     while (!done() && this.s.t < maxSeconds) this.tick();
     this.watch();
+  }
+
+  // ---- El monte (zona 5): el bot rueda los ataques de los osos y dispara en sus ventanas ----------------------------
+
+  private vivos(): Oso[] {
+    return this.s.monte.osos.filter(o => o.estado !== 'MUERTO');
+  }
+
+  private osoMasCercano(): Oso | null {
+    const p = this.s.player;
+    let best: Oso | null = null;
+    let bd = Infinity;
+    for (const o of this.vivos()) {
+      const dd = dist(p.x, p.y, o.x, o.y);
+      if (dd < bd) { bd = dd; best = o; }
+    }
+    return best;
+  }
+
+  /** Ms que faltan para que el golpe de `o` llegue al jugador (Infinity si no ataca). */
+  private msParaGolpe(o: Oso): number {
+    const A = this.data.osos.ataques;
+    const j = this.s.monte.jugador;
+    if (o.estado !== 'AVISO' && o.estado !== 'ACTIVO') return Infinity;
+    const doble = o.golpeIdx === 1;
+    const aviso = (base: number): number => (o.estado === 'AVISO' ? base - o.tEstado : 0);
+    if (o.ataque === 'embestida') {
+      const viaje = (Math.max(0, dist(o.x, o.y, j.x, j.y) - 16) / A.embestida.vel_px_s) * 1000;
+      return aviso(doble ? A.embestida.doble.aviso_ms : A.embestida.aviso_ms) + viaje;
+    }
+    if (o.ataque === 'zarpazo') return aviso(doble ? A.zarpazo.doble.aviso_ms : A.zarpazo.aviso_ms);
+    return aviso(A.aplastar.aviso_ms);
+  }
+
+  /** Rueda cuando el golpe más cercano llega dentro de la ventana de i-frames; null si no hace falta. */
+  private evitar(): Input | null {
+    const j = this.s.monte.jugador;
+    let peor: Oso | null = null;
+    let ms = Infinity;
+    for (const o of this.vivos()) {
+      const t = this.msParaGolpe(o);
+      if (t < ms) { ms = t; peor = o; }
+    }
+    if (!peor || ms > 210 || j.rodando || j.rodadaRecMs > 0 || j.stamina < this.data.combate.jugador.rodada_costo) return null;
+    let dx: number, dy: number;
+    if (peor.ataque === 'aplastar') { dx = j.x - peor.x; dy = j.y - peor.y; }
+    else {
+      const lado = peor.dirAtaque.x * (j.y - peor.y) - peor.dirAtaque.y * (j.x - peor.x) >= 0 ? 1 : -1;
+      dx = -peor.dirAtaque.y * lado; dy = peor.dirAtaque.x * lado;
+    }
+    return { dx, dy, rodar: true };
+  }
+
+  /** Entrada del bot dentro de la zona 5. `t` es a dónde iría fuera de ella (un árbol, el mostrador, el círculo...). */
+  private controlMonte(t: Target | null): Input {
+    const s = this.s, d = this.data, m = s.monte, j = m.jugador;
+    const quieto: Input = { dx: 0, dy: 0 };
+    const ev = this.evitar();
+    if (ev) return ev;
+    if (j.rodando || j.curaMs > 0) return quieto;
+    const vivos = this.vivos();
+    const enganchado = (o: Oso): boolean => ['ALERTA', 'ACECHO', 'AVISO', 'ACTIVO', 'FURIA', 'RECUPERACION', 'ATURDIDO', 'RETIRADA'].includes(o.estado);
+    const cerca = (o: Oso, r: number): boolean => dist(o.x, o.y, j.x, j.y) < r;
+    // Frasco cuando no hay un oso encima.
+    if (j.vida < 50 && j.frascos > 0 && j.rodadaRecMs <= 0 && !vivos.some(o => enganchado(o) && cerca(o, 110) && o.estado !== 'RECUPERACION' && o.estado !== 'ATURDIDO')) {
+      return { dx: 0, dy: 0, frasco: true };
+    }
+    // El oso contra el que se pelea: el que busca el plan o el que ya se enganchó cerca.
+    let rival: Oso | null = null;
+    if (t?.kind === 'oso') rival = this.osoMasCercano();
+    const pegado = vivos.filter(o => enganchado(o) && cerca(o, 140)).sort((a, b) => dist(a.x, a.y, j.x, j.y) - dist(b.x, b.y, j.x, j.y))[0];
+    if (pegado) rival = pegado;
+    // El botín del suelo, si no hay peligro.
+    if (!pegado && m.botin.length > 0 && s.carry.length < derive(s, d).capacity) {
+      const b = m.botin.reduce((x, y) => (dist(x.x, x.y, j.x, j.y) <= dist(y.x, y.y, j.x, j.y) ? x : y));
+      const dd = dist(b.x, b.y, j.x, j.y);
+      if (dd > 2) return { dx: (b.x - j.x) / dd, dy: (b.y - j.y) / dd };
+    }
+    if (rival) {
+      const dd = dist(rival.x, rival.y, j.x, j.y);
+      const ventana = ['RECUPERACION', 'ATURDIDO', 'FURIA', 'RETIRADA'].includes(rival.estado);
+      const hacia = { dx: (rival.x - j.x) / (dd || 1), dy: (rival.y - j.y) / (dd || 1) };
+      if (ventana) {
+        // A bocajarro: el daño de la escopeta cae con la distancia. Un paso de cada tres sin avanzar para no pegarse.
+        return dd > 22 || s.tick % 3 === 0 ? { ...hacia, disparar: j.cartuchos > 0 } : { dx: 0, dy: 0, disparar: j.cartuchos > 0 };
+      }
+      if (rival.estado === 'AVISO' || rival.estado === 'ACTIVO') return quieto;
+      if (dd > 60) return hacia;
+      // Fuera de sus ventanas la piel gruesa deja el 40 %, pero es daño: se dispara con la stamina de la rodada a salvo.
+      const tira = j.cartuchos > 0 && j.stamina >= this.data.combate.jugador.rodada_costo + this.data.combate.escopeta.costo_stamina;
+      if (dd < 28) return { dx: -hacia.dx, dy: -hacia.dy };
+      return s.tick % 3 === 0 ? { ...hacia, disparar: tira } : { dx: 0, dy: 0, disparar: tira }; // la mira sigue puesta en el oso
+    }
+    if (!t) return quieto;
+    const dd = dist(j.x, j.y, t.x, t.y);
+    return dd > t.reach ? { dx: (t.x - j.x) / dd, dy: (t.y - j.y) / dd } : quieto;
   }
 }
 

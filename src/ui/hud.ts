@@ -1,13 +1,15 @@
 // HUD en HTML sobre el canvas (design/ux-v2.md §6): fila 1 fija (monedas, carga, cartas, pausa) y fila 2 contextual
-// (hora pico, combo, fila, empleados, arena; máximo dos a la vez). También: el cartel de hora pico, el indicador de
+// (hora pico, combo, empleados, arena; máximo dos a la vez) precedida de la tira de la tienda, siempre visible. También: el cartel de hora pico, el indicador de
 // pausa con su cuenta de tres puntos (§1) y la celebración al abrir una zona (§3).
 // Texto nítido, env(safe-area-inset-*) en el CSS y botones reales de 44 pt.
 import { arenaRemaining, arenaStatus, entryCost } from '../game/arena';
 import { totalCost } from '../game/mejoras';
 import { workingCount } from '../game/empleados';
-import { derive, dist } from '../game/estado';
+import { derive } from '../game/estado';
 import { rushRemaining } from '../game/rush';
-import type { GameData, State } from '../game/tipos';
+import { resumenTienda, type ResumenTienda } from '../game/tira';
+import type { Category, GameData, State } from '../game/tipos';
+import config from '../../data/config.json';
 import { ICONOS, icon } from './iconos';
 
 export interface Hud {
@@ -16,6 +18,8 @@ export interface Hud {
   /** Centro del icono de monedas en píxeles del juego (para las monedas que vuelan). */
   coinTarget(gameScale: number): { x: number; y: number } | null;
   setMuted(muted: boolean): void;
+  /** Tercera fila: solo la barra del monte (vida, stamina y cartuchos) vive aquí. */
+  readonly fila3: HTMLElement;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
@@ -68,6 +72,24 @@ export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud
 
   // Fila 2: píldoras contextuales (máximo dos).
   const row2 = el('div', 'hud2', root);
+  // Tira de la tienda (plan-v3 §1b): siempre visible, sin toques. Fila, un separador y lo que falta (o ✓).
+  const tira = el('div', 'pill tira', row2);
+  tira.setAttribute('role', 'status');
+  tira.appendChild(icon(ICONOS.persona, 2));
+  const tiraFila = el('span', 'num', tira);
+  el('i', 'sep', tira);
+  const tiraOk = el('span', 'ok', tira, '✓');
+  tiraOk.setAttribute('aria-hidden', 'true');
+  const tiraCat: Record<Category, { grupo: HTMLElement; num: HTMLElement }> = { firewood: mkFalta(ICONOS.tronco), meat: mkFalta(ICONOS.carne) };
+  const tiraBang = el('span', 'bang', tira);
+  tiraBang.setAttribute('aria-hidden', 'true');
+  function mkFalta(rows: string[]): { grupo: HTMLElement; num: HTMLElement } {
+    const grupo = el('span', 'falta', tira);
+    grupo.appendChild(icon(rows, 2));
+    const num = el('span', 'num', grupo);
+    return { grupo, num };
+  }
+  let tiraPrev: ResumenTienda | null = null;
   const rushPill = el('div', 'pill small rush', row2);
   rushPill.appendChild(icon(ICONOS.campana, 2));
   const rushTxt = el('span', 'num', rushPill);
@@ -77,15 +99,15 @@ export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud
   const comboTxt = el('span', 'num', comboPill);
   const comboBar = el('span', 'bar', comboPill);
   const comboFill = el('i', '', comboBar);
-  const queuePill = el('div', 'pill small', row2);
-  queuePill.appendChild(icon(ICONOS.persona, 2));
-  const queueTxt = el('span', 'num', queuePill);
   const staffPill = el('div', 'pill small', row2);
   staffPill.appendChild(icon(ICONOS.empleado, 2));
   const staffTxt = el('span', 'num', staffPill);
   const arenaPill = el('div', 'pill small', row2);
   arenaPill.appendChild(icon(ICONOS.puerta, 2));
   const arenaTxt = el('span', 'num', arenaPill);
+
+  // Fila 3: la barra del monte (osos-v3 §3.4); vacía fuera de la zona 5.
+  const row3 = el('div', 'hud3', root);
 
   // Cartel de la hora pico y su resumen.
   const banner = el('div', 'banner', root);
@@ -142,6 +164,37 @@ export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud
     return ICONOS.sobre;
   }
 
+  /** La palabra de una categoría: la primera del nombre de su primer recurso ("leña de pino" → "leña"). */
+  function palabraDe(cat: Category): string {
+    const r = Object.values(data.balance.resources).find(x => x.category === cat);
+    return (r?.label ?? cat).split(' ')[0];
+  }
+
+  function updateTira(state: State): void {
+    const r = resumenTienda(state, data);
+    const tx = config.tira;
+    setText(tiraFila, String(r.fila));
+    const falta = r.nivel !== 'ok';
+    tiraOk.hidden = falta;
+    tira.dataset.nivel = r.nivel;
+    for (const cat of ['firewood', 'meat'] as Category[]) {
+      const g = tiraCat[cat];
+      g.grupo.hidden = r.falta[cat] <= 0;
+      setText(g.num, `×${r.falta[cat]}`);
+      // Cuando un número sube, da un salto corto (sin sonido).
+      if (tiraPrev && r.falta[cat] > tiraPrev.falta[cat]) { g.num.classList.remove('pop'); void g.num.offsetWidth; g.num.classList.add('pop'); }
+    }
+    setText(tiraBang, r.nivel === 'critico' ? '!!' : r.nivel === 'urge' ? '!' : '');
+    tiraBang.hidden = r.nivel !== 'urge' && r.nivel !== 'critico';
+    const partes = (['firewood', 'meat'] as Category[]).filter(c => r.falta[c] > 0).map(c => `${palabraDe(c)} ${r.falta[c]}`);
+    let txt = `${tx.etiqueta}: ${tx.en_fila.replace('{n}', String(r.fila))}. `;
+    txt += falta ? `${tx.falta} ${partes.join(', ')}` : tx.nada_falta;
+    if (r.nivel === 'urge') txt += `. ${tx.urge}`;
+    if (r.nivel === 'critico') txt += `. ${tx.critico}`;
+    if (tira.getAttribute('aria-label') !== txt) tira.setAttribute('aria-label', txt);
+    tiraPrev = r;
+  }
+
   function featureChips(zone: number): string[] {
     return ui.zone_features[`zone_${zone}`] ?? [];
   }
@@ -179,6 +232,7 @@ export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud
   }
 
   return {
+    fila3: row3,
     update(state, data) {
       const stats = derive(state, data);
       const res = data.balance.resources;
@@ -205,15 +259,13 @@ export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud
       if (state.mode === 'diary') unread = false;
       dot.hidden = !unread;
 
-      // Fila 2, por prioridad: Arena > Hora pico > Combo > Fila > Empleados; máximo dos.
+      // Fila 2: la tira de la tienda siempre; después, por prioridad: Arena > Hora pico > Combo > Empleados; máximo dos.
+      updateTira(state);
       const cand: [string, HTMLElement, boolean][] = [];
       const a = arenaStatus(state, data);
       cand.push(['arena', arenaPill, a === 'payable' || a === 'open']);
       cand.push(['rush', rushPill, state.rush.phase === 'warning' || state.rush.phase === 'active']);
       cand.push(['combo', comboPill, state.combo.n >= 2]);
-      const q = state.customers.filter(c => c.phase !== 'leaving' && !c.scarf);
-      const far = dist(state.player.x, state.player.y, data.layout.counter.x, data.layout.counter.y) > 150;
-      cand.push(['queue', queuePill, far && q.length > 0]);
       const staff = workingCount(state, data);
       cand.push(['staff', staffPill, staff.total > 0]);
       let shown = 0;
@@ -232,8 +284,6 @@ export function createHud(root: HTMLElement, data: GameData, cb: Callbacks): Hud
       setText(comboTxt, `x${state.combo.n}`);
       comboPill.classList.toggle('big', state.combo.n >= 5);
       comboFill.style.transform = `scaleX(${Math.max(0, 1 - state.combo.t / data.balance.rush.combo.decay_s)})`;
-      setText(queueTxt, String(q.length));
-      queuePill.classList.toggle('alert', q.some(c => c.patience / c.patienceMax < ui.patience_critical));
       setText(staffTxt, `${staff.working}/${staff.total}`);
       // Píldora de la entrada: lo pagado de lo que cuesta (recursos reales, nunca monedas) o "Abierta".
       setText(arenaTxt, a === 'open' ? 'Abierta' : `${totalCost(entryCost(state, data)) - arenaRemaining(state, data)}/${totalCost(entryCost(state, data))}`);

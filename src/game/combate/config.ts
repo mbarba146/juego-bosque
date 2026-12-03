@@ -10,7 +10,7 @@ const NUMEROS: Record<string, string[]> = {
   'jefe.rebrota': ['sin_dano_ms', 'por_s'],
   'jefe.antispam': ['max_repeticiones_seguidas', 'mult_peso_si_fue_el_ultimo'],
   'jefe.postura': ['decae_tras_ms', 'decae_por_s', 'mult_quemarropa', 'quemarropa_px', 'aturdimiento_ms', 'mult_dano_aturdido', 'mult_al_golpear_jugador'],
-  'jefe.combos': ['raices_a_abrazo_prob', 'silla_a_abrazo_si_cerca_mesa_px', 'fase2_prob_encadenar', 'fase2_max_cadena'],
+  'jefe.combos': ['raices_a_abrazo_prob', 'silla_a_abrazo_si_cerca_cerco_px', 'fase2_prob_encadenar', 'fase2_max_cadena'],
   'jefe.viento': ['cada_ms', 'aviso_ms', 'duracion_ms', 'empuje_px_s', 'desvio_rodada_grados'],
   'mejoras.vida': ['niveles', 'por_nivel'],
   'mejoras.dano': ['niveles', 'por_nivel_mult'],
@@ -83,9 +83,11 @@ export function cargarConfig(json: unknown): ConfigCombate {
   for (const k of ['entrada', 'jefe_inicio', 'jugador_inicio']) nums(bloque(arena[k], `arena.${k}`), ['x', 'y'], `arena.${k}`);
   nums(bloque(arena.lumbre, 'arena.lumbre'), ['x', 'y', 'radio_px'], 'arena.lumbre');
   nums(bloque(arena.mesa, 'arena.mesa'), ['x', 'y', 'ancho_px', 'alto_px'], 'arena.mesa');
-  if (!Array.isArray(arena.tocones) || arena.tocones.length === 0) throw new Error('combate.json: falta "arena.tocones"');
+  if (!Array.isArray(arena.tocones)) throw new Error('combate.json: falta "arena.tocones" (puede ser una lista vacía)');
   arena.tocones.forEach((t, i) => nums(bloque(t, `arena.tocones[${i}]`), ['x', 'y', 'radio_px'], `arena.tocones[${i}]`));
-  const fases = bloque(raiz.jefe, 'jefe').fases;
+  const jefe = bloque(raiz.jefe, 'jefe');
+  nums(bloque(jefe.rendicion, 'jefe.rendicion'), ['lineas', 'linea_cada_ms', 'vel_mult'], 'jefe.rendicion');
+  const fases = jefe.fases;
   if (!Array.isArray(fases) || fases.length !== 3) throw new Error('combate.json: "jefe.fases" debe tener 3 fases');
   fases.forEach((f, i) => {
     const ruta = `jefe.fases[${i}]`;
@@ -122,6 +124,9 @@ function validarAtaque(a: Rec, ruta: string): void {
     for (const k of ks) if (!finito(a[nombre][k])) fallo(`${donde}: "${nombre}.${k}" falta o no es un número finito`);
   }
   if (a.telegraph_ms < TELEGRAPH_MIN_MS) fallo(`${donde}: telegraph_ms debe ser al menos ${TELEGRAPH_MIN_MS}`);
+  // Los avisos internos también: el giro del jabalí y el compás del conteo (lo que queda entre un golpe y el siguiente).
+  if ('giro_aviso_ms' in a && a.giro_aviso_ms < TELEGRAPH_MIN_MS) fallo(`${donde}: giro_aviso_ms debe ser al menos ${TELEGRAPH_MIN_MS}`);
+  if ('compas_ms' in a && a.compas_ms - a.activo_ms < TELEGRAPH_MIN_MS) fallo(`${donde}: compas_ms - activo_ms debe ser al menos ${TELEGRAPH_MIN_MS}`);
   if (a.activo_ms <= 0) fallo(`${donde}: activo_ms debe ser mayor que 0`);
   if (a.dano < 0 || a.peso < 0 || a.recuperacion_ms < 0) fallo(`${donde}: dano, peso y recuperacion_ms no pueden ser negativos`);
   for (const k of ['golpes', 'embestidas']) if (k in a && !(a[k] >= 1)) fallo(`${donde}: "${k}" debe ser al menos 1`);
@@ -151,6 +156,11 @@ function validarInvariantes(c: ConfigCombate): void {
   if (J.frasco_cura_en_ms > J.frasco_animacion_ms) fallo('"jugador.frasco_cura_en_ms" no puede pasar de "frasco_animacion_ms"');
   const rep = c.jefe.antispam.max_repeticiones_seguidas;
   if (!Number.isInteger(rep) || rep < 1) fallo('"jefe.antispam.max_repeticiones_seguidas" debe ser un entero de al menos 1');
+  if (!c.jefe.fases[0].ataques.some((a) => a.id === c.jefe.combos.silla_fuerza && !a.reactivo)) fallo('"jefe.combos.silla_fuerza" debe ser un ataque de la fase 1');
+  if (c.jefe.viento.aviso_ms < TELEGRAPH_MIN_MS) fallo(`"jefe.viento.aviso_ms" debe ser al menos ${TELEGRAPH_MIN_MS}`);
+  const R = c.jefe.rendicion;
+  if (!Number.isInteger(R.lineas) || R.lineas < 1) fallo('"jefe.rendicion.lineas" debe ser un entero de al menos 1');
+  if (!(R.linea_cada_ms > 0) || !(R.vel_mult > 0)) fallo('"jefe.rendicion.linea_cada_ms" y "vel_mult" deben ser mayores que 0');
   const fases = c.jefe.fases;
   if (!(fases[0].hasta_vida < c.jefe.vida)) fallo('"jefe.fases[0].hasta_vida" debe ser menor que "jefe.vida"');
   const ids = new Set<string>();

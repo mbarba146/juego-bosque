@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avanzar, cfg, congelar, nuevo } from './ayuda';
+import { avanzar, cfg, cfgSolidos, congelar, nuevo } from './ayuda';
 
 describe('movimiento', () => {
   it('camina a la velocidad del JSON y conserva la última mirada', () => {
@@ -20,17 +20,34 @@ describe('movimiento', () => {
     expect(Math.hypot(c.jugador.x + 40, c.jugador.y)).toBeCloseTo(cfg.jugador.velocidad, 3);
   });
 
-  it('la lumbre, la mesa y los tocones son sólidos', () => {
-    const c = nuevo();
+  it('la lumbre, la mesa y los tocones empujan solo si la config los marca sólidos', () => {
+    const c = nuevo(undefined, 7, cfgSolidos);
     c.jugador.x = 0;
     c.jugador.y = 40;
-    avanzar(c, 2000, { dx: 0, dy: -1 });
-    expect(Math.hypot(c.jugador.x, c.jugador.y)).toBeGreaterThanOrEqual(cfg.arena.lumbre.radio_px + cfg.jugador.hitbox_radio_px - 1e-6);
-    const m = nuevo();
+    avanzar(c, 2000, { dx: 0, dy: -1 }, 10, cfgSolidos);
+    expect(Math.hypot(c.jugador.x, c.jugador.y)).toBeGreaterThanOrEqual(cfgSolidos.arena.lumbre.radio_px + cfg.jugador.hitbox_radio_px - 1e-6);
+    const m = nuevo(undefined, 7, cfgSolidos);
     m.jugador.x = -64;
     m.jugador.y = 0;
-    avanzar(m, 2000, { dx: 0, dy: -1 });
+    avanzar(m, 2000, { dx: 0, dy: -1 }, 10, cfgSolidos);
     expect(m.jugador.y).toBeGreaterThanOrEqual(-40 + 10 + cfg.jugador.hitbox_radio_px - 1e-6);
+  });
+
+  it('con la config real el jugador atraviesa la lumbre y la mesa: no hay sólidos fijos', () => {
+    const c = nuevo();
+    c.jefe.x = 100;
+    c.jefe.y = 100;
+    c.jugador.x = 0;
+    c.jugador.y = 40;
+    avanzar(c, 1000, { dx: 0, dy: -1 });
+    expect(c.jugador.y).toBeLessThan(0);
+    const m = nuevo();
+    m.jefe.x = 100;
+    m.jefe.y = 100;
+    m.jugador.x = cfg.arena.mesa.x;
+    m.jugador.y = cfg.arena.mesa.y + 30;
+    avanzar(m, 1000, { dx: 0, dy: -1 });
+    expect(m.jugador.y).toBeLessThan(cfg.arena.mesa.y - cfg.arena.mesa.alto_px / 2);
   });
 
   it('nuevo() deja al jefe sentado: ni se mueve ni ataca sin un disparo', () => {

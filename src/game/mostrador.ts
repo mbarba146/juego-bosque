@@ -47,7 +47,7 @@ function dropAll(state: State, data: GameData, stats: Stats, dt: number): void {
     const item = state.carry.pop() as Item; // sale primero lo de más arriba de la pila
     if (toStock) addStock(state, item); else state.dropBox.push(item);
     state.idleT = 0;
-    state.events.push({ t: 'drop', item });
+    state.events.push({ t: 'drop', item, to: toStock ? 'stock' : 'box' });
   }
 }
 

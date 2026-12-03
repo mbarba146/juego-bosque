@@ -5,16 +5,12 @@ import {
   actualizarInvocaciones, actualizarZonas, ataquePorId, DEFS, duracionActivo, duracionAviso,
   iniciarActivo, iniciarAviso, limpiarTodo, quitarAvisos,
 } from './ataques';
-import {
-  distancia, distanciaPuntoSegmento, limitarALaArena, normalizar, rotar, sacarDeCirculo, sacarDeRect, segmentoCruzaRect,
-} from './geometria';
+import { distancia, limitarALaArena, normalizar, rotar, sacarDeCirculo, sacarDeRect } from './geometria';
+import { destinoRodeando } from './rodeo';
 import { empujarJugador, recargarTrasTransicion } from './jugador';
 import { elegirAtaque, empujarHist, faseCfg } from './seleccion';
 import type { ConfigCombate, EstadoCombate, FaseConfig, Vec } from './tipos';
 import { extJefe, type EstadoJefeId } from './tipos_jefe';
-
-/** Velocidad del jefe rendido, como fracción de la de la fase 3. PENDIENTE: mover a combate.json. */
-const VEL_RENDIDO_MULT = 0.5;
 
 /** Cambia de estado; `resto` son los ms ya transcurridos del nuevo estado. */
 function ir(c: EstadoCombate, estado: EstadoJefeId, resto = 0): void {
@@ -34,9 +30,12 @@ function limpiarCombo(c: EstadoCombate): void {
   extJefe(j).destino = null;
 }
 
-function empezarTransicion(c: EstadoCombate): void {
+/** Cada transición empieza con el jefe en `arena.jefe_inicio` (el centro): el jugador ve dónde reaparece. */
+function empezarTransicion(c: EstadoCombate, cfg: ConfigCombate): void {
   const j = c.jefe;
   j.fase = (j.fase + 1) as 1 | 2 | 3;
+  j.x = cfg.arena.jefe_inicio.x;
+  j.y = cfg.arena.jefe_inicio.y;
   limpiarCombo(c);
   limpiarTodo(c);
   ir(c, 'TRANSICION');
@@ -46,6 +45,7 @@ function empezarTransicion(c: EstadoCombate): void {
 function rendirse(c: EstadoCombate): void {
   limpiarCombo(c);
   limpiarTodo(c);
+  extJefe(c.jefe).lineasDichas = 0;
   ir(c, 'RENDIDO');
   c.eventos.push({ t: 'rendido' });
 }
@@ -76,7 +76,7 @@ export function danarJefe(c: EstadoCombate, cfg: ConfigCombate, dano: number, qu
   const rayas = Math.floor((cfg.jefe.vida - j.vida + 1e-6) / cfg.jefe.vida_por_raya);
   while (e.rayas < rayas) c.eventos.push({ t: 'raya_borrada', raya: ++e.rayas });
   if (j.vida <= piso) {
-    if (j.fase < 3) empezarTransicion(c);
+    if (j.fase < 3) empezarTransicion(c, cfg);
     else rendirse(c);
     return;
   }
@@ -146,65 +146,6 @@ function actualizarViento(c: EstadoCombate, cfg: ConfigCombate, dtMs: number): v
   }
 }
 
-const LADOS_LUMBRE = 32;
-
-/**
- * Punto hacia el que camina el jefe de la fase 1 para llegar a `metaRecta`: la propia meta si el tramo recto está
- * libre; si cruza la lumbre o la mesa (inflados con el radio del jefe), el primer vértice del camino más corto por un
- * grafo de esquinas de la mesa y un polígono circunscrito a la lumbre (la arena también cierra pasos). Empates: el
- * primer candidato, siempre el mismo. No consume azar.
- */
-function destinoRodeando(cfg: ConfigCombate, radio: number, j: Vec, metaRecta: Vec): Vec {
-  const L = cfg.arena.lumbre;
-  const M = cfg.arena.mesa;
-  const meta = sacarDeRect(sacarDeCirculo(metaRecta, L, L.radio_px, radio), M, M.ancho_px, M.alto_px, radio);
-  const R = L.radio_px + radio;
-  const hx = M.ancho_px / 2 + radio;
-  const hy = M.alto_px / 2 + radio;
-  const rArena = cfg.arena.radio_px - radio + 1e-6;
-  const libre = (a: Vec, b: Vec): boolean => {
-    if (segmentoCruzaRect(a, b, M, hx, hy)) return false;
-    // Si el jefe ya está un poco dentro del círculo inflado, se le deja salir sin pedirle más que no se hunda más.
-    const dentro = distancia(a, L);
-    const umbral = dentro < R - 1e-6 ? dentro - 4 : R - 1e-6;
-    return distanciaPuntoSegmento(L, a, b) >= umbral;
-  };
-  if (libre(j, meta)) return meta;
-  const nodos: Vec[] = [j];
-  for (const sx of [1, -1]) for (const sy of [1, -1]) nodos.push({ x: M.x + sx * hx, y: M.y + sy * hy });
-  const rv = R / Math.cos(Math.PI / LADOS_LUMBRE);
-  for (let i = 0; i < LADOS_LUMBRE; i++) {
-    const g = (2 * Math.PI * i) / LADOS_LUMBRE;
-    nodos.push({ x: L.x + Math.cos(g) * rv, y: L.y + Math.sin(g) * rv });
-  }
-  const validos = nodos.map((v, i) => i === 0 || (Math.hypot(v.x, v.y) <= rArena && distancia(v, L) >= R - 1e-6 && !(Math.abs(v.x - M.x) < hx - 1e-6 && Math.abs(v.y - M.y) < hy - 1e-6)));
-  nodos.push(meta);
-  validos.push(true);
-  const n = nodos.length;
-  const dist = nodos.map(() => Infinity);
-  const prev = nodos.map(() => -1);
-  const hecho = nodos.map(() => false);
-  dist[0] = 0;
-  for (let k = 0; k < n; k++) {
-    let u = -1;
-    for (let i = 0; i < n; i++) if (!hecho[i] && validos[i] && (u < 0 || dist[i] < dist[u])) u = i;
-    if (u < 0 || dist[u] === Infinity) break;
-    hecho[u] = true;
-    for (let v = 0; v < n; v++) {
-      if (hecho[v] || !validos[v] || !libre(nodos[u], nodos[v])) continue;
-      const d = dist[u] + distancia(nodos[u], nodos[v]);
-      if (d < dist[v] - 1e-9) {
-        dist[v] = d;
-        prev[v] = u;
-      }
-    }
-  }
-  if (prev[n - 1] < 0) return meta;
-  let v = n - 1;
-  while (prev[v] > 0) v = prev[v];
-  return nodos[v];
-}
-
 /** Camina según la fase: fase 1 se interpone hacia la salida, fase 2 cambia de rumbo cada 600 ms, fase 3 se acerca. */
 function moverJefe(c: EstadoCombate, cfg: ConfigCombate, F: FaseConfig, dtMs: number): void {
   const j = c.jefe;
@@ -235,8 +176,8 @@ function moverJefe(c: EstadoCombate, cfg: ConfigCombate, F: FaseConfig, dtMs: nu
     largo = Math.min(paso, Math.max(0, dist - F.distancia_preferida_px));
   }
   let p = limitarALaArena({ x: j.x + d.x * largo, y: j.y + d.y * largo }, cfg.arena.radio_px - F.hitbox_radio_px);
-  p = sacarDeCirculo(p, cfg.arena.lumbre, cfg.arena.lumbre.radio_px, F.hitbox_radio_px);
-  p = sacarDeRect(p, cfg.arena.mesa, cfg.arena.mesa.ancho_px, cfg.arena.mesa.alto_px, F.hitbox_radio_px);
+  if (cfg.arena.lumbre.solida) p = sacarDeCirculo(p, cfg.arena.lumbre, cfg.arena.lumbre.radio_px, F.hitbox_radio_px);
+  if (cfg.arena.mesa.solida) p = sacarDeRect(p, cfg.arena.mesa, cfg.arena.mesa.ancho_px, cfg.arena.mesa.alto_px, F.hitbox_radio_px);
   j.x = p.x;
   j.y = p.y;
 }
@@ -363,21 +304,28 @@ export function pasoJefe(c: EstadoCombate, cfg: ConfigCombate, dtMs: number): vo
 }
 
 /**
- * Camina a la lumbre y se sienta. Disparar o tocarlo termina la pelea, pero solo si ya pasó el paso de la rendición
- * y el jefe llegó a la lumbre: el disparo que lo rinde no cuenta. El jugador no puede caer (`golpearJugador` lo rechaza).
+ * Rendición con confesión. El jefe camina al centro (a la lumbre, si esta es sólida: se sienta junto a ella) a
+ * `vel_mult` de su velocidad y dice `rendicion.lineas` frases, una cada `linea_cada_ms` (la primera al rendirse).
+ * Disparar o tocarlo termina la pelea, pero no antes de `lineas × linea_cada_ms`, ni antes de llegar, y el disparo que
+ * lo rinde no cuenta. El jugador no puede caer (`golpearJugador` y `esInvulnerable` lo rechazan en RENDIDO).
  */
 function pasoRendido(c: EstadoCombate, cfg: ConfigCombate, F: FaseConfig, dtMs: number, disparo: boolean): void {
   const j = c.jefe;
+  const e = extJefe(j);
+  const R = cfg.jefe.rendicion;
   const L = cfg.arena.lumbre;
-  const parar = L.radio_px + F.hitbox_radio_px + 4;
+  const parar = L.solida ? L.radio_px + F.hitbox_radio_px + 4 : 0;
   const d = distancia(j, L);
   if (d > parar) {
-    const s = Math.min((F.velocidad * VEL_RENDIDO_MULT * dtMs) / 1000, d - parar);
+    const s = Math.min((F.velocidad * R.vel_mult * dtMs) / 1000, d - parar);
     j.x += ((L.x - j.x) / d) * s;
     j.y += ((L.y - j.y) / d) * s;
   }
-  // El paso en que se rindió (tEstado == dtMs) no puede ganar, y tampoco antes de sentarse.
-  if (j.tEstado <= dtMs + 1e-9 || distancia(j, L) > parar + 1e-6) return;
+  while (e.lineasDichas < R.lineas && j.tEstado - dtMs >= e.lineasDichas * R.linea_cada_ms - 1e-9) {
+    c.eventos.push({ t: 'confesion', linea: ++e.lineasDichas });
+  }
+  // El paso en que se rindió (tEstado == dtMs) no puede ganar, y tampoco antes de terminar la confesión ni de llegar.
+  if (j.tEstado <= dtMs + 1e-9 || j.tEstado < R.lineas * R.linea_cada_ms - 1e-9 || distancia(j, L) > parar + 1e-6) return;
   if (disparo || distancia(j, c.jugador) <= cfg.jugador.hitbox_radio_px + F.hitbox_radio_px + 4) {
     c.resultado = 'victoria';
     limpiarTodo(c);

@@ -2,10 +2,10 @@
 #app.en-arena .hud, #app.en-arena .hud2, #app.en-arena .banner, #app.en-arena .toast, #app.en-arena .pause-pill,
 #app.en-arena .letrero-puerta, #app.en-arena .despertar { display: none; }
 #app.en-arena .joy-ghost { left: calc(25% - 56px); }
-#app .joy-zone.joy-izquierda { right: calc(100% - 207px); top: 60%; }
+#app .joy-zone.joy-izquierda { right: calc(100% - 190px); top: 60%; }
 
 .letrero-puerta {
-  position: absolute; z-index: 6; left: 0; top: 0; max-width: 240px; box-sizing: border-box; padding: 8px 12px;
+  position: absolute; z-index: 4; left: 0; top: 0; max-width: 240px; box-sizing: border-box; padding: 8px 12px;
   background: rgba(59, 36, 51, 0.88); color: #fbecc8; border: 2px solid #1a1220; border-radius: 6px;
   font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; pointer-events: none;
 }
@@ -27,4 +27,6 @@
   font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; opacity: 0; transition: opacity 0.6s;
 }
 .despertar.on { opacity: 1; }
+/* Aviso de la primera entrada al monte: justo bajo la fila 3 del HUD, igual a 715 y a 896 pt, lejos del jugador (R2 M3). */
+.despertar.aviso-monte { top: calc(env(safe-area-inset-top, 0px) + 128px); }
 @media (prefers-reduced-motion: reduce) { .despertar { transition: none; } }

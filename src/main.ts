@@ -3,20 +3,32 @@
 import * as Phaser from 'phaser';
 import balance from '../data/balance.json';
 import cartasJson from '../data/cartas.json';
+import combateJson from '../data/combate.json';
+import textosJson from '../data/textos.json';
 import config from '../data/config.json';
 import layout from '../data/mundo_layout.json';
+import ososJson from '../data/osos.json';
 import { cruzaPortal, iniciarFinal, reanudarAlCargar } from './game/arena';
 import { beginResume, closeCard, idCartaFinal } from './game/cartas';
+import { cargarConfig } from './game/combate/config';
 import { newState } from './game/estado';
-import { MAX_SAVE_CHARS, SAVE_BACKUP_KEY, SAVE_KEY, deserialize, serialize } from './game/guardado';
+import { cargarConfigOsos } from './game/osos/config';
+import { MAX_SAVE_CHARS, SAVE_BACKUP_KEY, SAVE_KEY, deserialize, respaldarV2Original, serialize } from './game/guardado';
 import { STEP } from './game/rules';
 import { skipCelebration } from './game/zonas';
 import { step } from './game/step';
 import type { Balance, Carta, GameData, GameEvent, Input, Layout, State } from './game/tipos';
-import { clock, install, manual, params, seedFrom } from './hook';
+import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { crearBucleArena, mostrarTexto, type BucleArena } from './arena/bucle';
 import { textos } from './game/narrativa/textos';
 import { crearLetrero } from './arena/letrero';
+import { iconoDeForma } from './arena/iconos_ataque';
+import { eventosDelMonte } from './render/monte_eventos';
+import { SonidoOsos } from './render/osos/sonido_osos';
+import { SonidoCombate } from './ui/combate';
+import { pantallaCaida } from './ui/combate/pantallas';
+import { gananciaPorDistancia } from './ui/audio_distancia';
+import { crearUiMonte, etiquetaBarra, vistaDeMonte } from './ui/monte';
 import { crearCapaFinal } from './render/final';
 import { MundoScene, type RenderBridge } from './render/escena';
 import { Sonido } from './ui/audio';
@@ -31,6 +43,8 @@ const data: GameData = {
   balance: balance as unknown as Balance,
   cartas: cartasJson.cartas as Carta[],
   layout: layout as unknown as Layout,
+  osos: cargarConfigOsos(ososJson),
+  combate: cargarConfig(combateJson),
 };
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -53,6 +67,8 @@ function loadSave(): State | null {
       localStorage.removeItem(SAVE_KEY);
       // La copia es solo para poder rescatar una partida; si es enorme no se guarda.
       if (text.length <= MAX_SAVE_CHARS) localStorage.setItem(SAVE_BACKUP_KEY, text);
+    } else {
+      respaldarV2Original(text, localStorage); // el v2 se migra a v3: el original queda a salvo antes del primer guardado
     }
     return s;
   } catch {
@@ -104,8 +120,23 @@ function currentInput(): Input {
   return { dx: k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), dy: k('ArrowDown', 'KeyS') - k('ArrowUp', 'KeyW') };
 }
 
+/** Lo que mueve el paso: en el monte suma rodar, disparar y frasco (botones o teclado); en la caída, un toque para saltarla. */
+function entradaDelPaso(): Input {
+  const base = currentInput();
+  if (state.mode === 'caido') { const r = saltarCaida; saltarCaida = false; return { dx: 0, dy: 0, rodar: r }; }
+  if (!monteMostrado) return base;
+  const u = uiMonte.leerEntrada();
+  const k = (...c: string[]): boolean => { const on = c.some(x => taps.has(x)); for (const x of c) taps.delete(x); return on; };
+  return {
+    dx: base.dx, dy: base.dy,
+    rodar: u.rodar || k('ShiftLeft', 'ShiftRight'),
+    frasco: u.frasco || k('KeyQ'),
+    disparar: u.disparar || keys.has('Space') || taps.has('Space'),
+  };
+}
+
 // ---- Sonido ------------------------------------------------------------------------------------
-const sound = new Sonido(config.volume.value);
+const sound = new Sonido(config.volume.value, { cfg: config.audio.distancia, mostrador: data.layout.counter });
 sound.muted = state.settings.muted;
 const unlock = (): void => sound.start();
 addEventListener('pointerup', unlock);
@@ -118,6 +149,80 @@ const hud = createHud(app, data, {
   onSkip() { skipCelebration(state, data); },
 });
 hud.setMuted(state.settings.muted);
+
+// ---- El monte (zona 5): botones, barra, pantalla de caída y sonido de los osos --------------------
+const textoOso = textosJson.oso;
+let monteMostrado = false;
+let saltarCaida = false;
+let caidaVista = false;
+let etiquetasQuitadas = state.monte.entradaVista;
+let sonidoOsos: SonidoOsos | null = null;
+let sonidoJugador: SonidoCombate | null = null;
+const uiMonte = crearUiMonte(app, {
+  etiquetas: data.layout.ui.arena_labels,
+  primeraVez: !state.monte.entradaVista,
+  filaBarra: hud.fila3,
+  etiquetaBarra: v => etiquetaBarra(v, textoOso.barra),
+});
+
+/** Muestra u oculta la interfaz del monte según el estado, pinta la barra y monta la pantalla de caída. */
+function syncMonteUi(): void {
+  const m = state.monte;
+  // Solo se ve jugando: con el diario, una carta, la pausa o la caída abiertos la capa se oculta (y suelta los punteros).
+  const dentro = m.dentro && !(bucle?.activa() ?? false) && (state.mode === 'play' || state.mode === 'resume');
+  if (dentro !== monteMostrado) {
+    monteMostrado = dentro;
+    if (dentro) {
+      uiMonte.mostrar();
+      if (!m.entradaVista) mostrarTexto(app, textoOso.entrada, data.osos.monte.aviso_entrada_ms / 1000, 'aviso-monte'); // el aviso de la primera entrada
+    } else uiMonte.ocultar();
+    if (!(bucle?.activa() ?? false)) joy.limitarIzquierda(dentro); // dos pulgares: el joystick solo vive a la izquierda
+    else if (!dentro) uiMonte.ocultar();
+  }
+  if (dentro) {
+    uiMonte.pintar(vistaDeMonte(m.jugador, data.combate));
+    if (m.entradaVista && !etiquetasQuitadas) { etiquetasQuitadas = true; uiMonte.quitarEtiquetas(); }
+  }
+  if (state.mode === 'caido' && !caidaVista) {
+    caidaVista = true;
+    joy.release();
+    const forma = m.ultimaCaida?.ataque === 'embestida' ? 'franja' : m.ultimaCaida?.ataque === 'zarpazo' ? 'cono' : 'circulo';
+    pantallaCaida({ palabra: textoOso.caida.palabra, linea: textoOso.caida.disculpa, icono: iconoDeForma(forma), host: app, onFin: () => { saltarCaida = true; } });
+  } else if (state.mode !== 'caido' && caidaVista) {
+    caidaVista = false;
+    const c = m.ultimaCaida;
+    const perdida = c && c.monedas > 0 ? textoOso.caida.perdida.replace('{monedas}', String(c.monedas)) : textoOso.caida.perdida_sin_monedas;
+    mostrarTexto(app, `${textoOso.caida.despertar} ${perdida}`, data.layout.ui.wake_text_s);
+  }
+}
+
+/** Sonido de los osos y del jugador en el monte, con el AudioContext compartido (se crea al primer evento del monte). */
+function asegurarSonidoOsos(): boolean {
+  if (sonidoOsos) return true;
+  try {
+    const ac = audioContext();
+    if (ac.state === 'suspended') void ac.resume();
+    sonidoOsos = new SonidoOsos(ac, { ganancia: gananciaPorDistancia, lleno_px: data.osos.sonido.lleno_px, silencio_px: data.osos.sonido.silencio_px });
+    sonidoJugador = new SonidoCombate(ac, {});
+    sonidoOsos.setMuted(state.settings.muted);
+    sonidoJugador.setMuted(state.settings.muted);
+    return true;
+  } catch { return false; } // sin audio: el juego sigue igual
+}
+
+/** Los eventos del monte de un cuadro con el estado ya actualizado (el reloj de los pasos va aparte, en `relojMonte`). */
+function sonarMonte(events: GameEvent[]): void {
+  const es = eventosDelMonte(events);
+  if (es.length === 0 || !asegurarSonidoOsos()) return;
+  for (const e of es) if (e.t === 'disparo' || e.t === 'rodada' || e.t === 'golpe_jugador' || e.t === 'esquiva_perfecta' || e.t === 'sin_stamina') sonidoJugador?.evento(e);
+  sonidoOsos?.eventos(es, state.monte, 0);
+}
+
+/** Cada cuadro dentro del monte, haya o no eventos: avanza el reloj de los pasos de los osos en acecho. */
+function relojMonte(dtMs: number): void {
+  if (!state.monte.dentro || !asegurarSonidoOsos()) return;
+  sonidoOsos?.eventos([], state.monte, dtMs);
+}
 queueMicrotask(() => pausaMenu.setMuted(state.settings.muted));
 
 const cartas = createCartasUi(app, data, {
@@ -171,6 +276,8 @@ const pausaMenu = createPausa(app, data.layout.ui.reset_hold_s, {
 function toggleMute(): void {
   state.settings.muted = !state.settings.muted;
   sound.setMuted(state.settings.muted);
+  sonidoOsos?.setMuted(state.settings.muted);
+  sonidoJugador?.setMuted(state.settings.muted);
   hud.setMuted(state.settings.muted);
   pausaMenu.setMuted(state.settings.muted);
   save();
@@ -211,7 +318,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter' || e.code === 'Space') { if (screen === 'title') startPlay(); }
   if (!e.repeat) {
     keys.add(e.code);
-    if (bucle?.activa() && (e.code === 'KeyQ' || e.code.startsWith('Shift'))) taps.add(e.code); // rodar y frasco: un toque
+    if ((bucle?.activa() || state.monte.dentro) && (e.code === 'KeyQ' || e.code.startsWith('Shift'))) taps.add(e.code); // rodar y frasco: un toque
   }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   sound.start();
@@ -227,18 +334,22 @@ document.addEventListener('contextmenu', stop);
 
 // ---- Eventos del paso hacia el sonido, el guardado y la interfaz -----------------------------
 function onEvents(events: GameEvent[]): void {
-  sound.events(events);
+  sound.events(events, state.player);
+  sonarMonte(events);
   for (const e of events) {
     if (e.t === 'card_open') {
       joy.release();
       cartas.open(e.id);
       save(); // lo más valioso: una carta nunca se pierde
+    } else if (e.t === 'oso_caida') {
+      save(); // la caída por oso se guarda al instante (decisión 27)
     } else if (e.t === 'buy' || e.t === 'final_inicio') {
       save();
       // La cabaña recién comprada dice su línea (con la partida terminada, nada).
       if (e.t === 'buy' && e.id === 'cabana' && !state.arena.terminado) {
         mostrarTexto(app, textos().puerta.cabana.linea_al_comprar, data.layout.ui.wake_text_s);
       }
+      if (e.t === 'buy' && e.id === 'escopeta') mostrarTexto(app, textoOso.escopeta_comprada, data.layout.ui.wake_text_s);
     }
     else if (e.t === 'final_fin') alTerminarFinal();
   }
@@ -258,7 +369,9 @@ const landscape = matchMedia('(orientation: landscape) and (max-height: 500px) a
 function advance(dt: number): void {
   if (screen !== 'play' || landscape.matches) return;
   acc += dt;
-  while (acc >= STEP) { step(state, currentInput(), data, STEP); acc -= STEP; }
+  while (acc >= STEP) { step(state, entradaDelPaso(), data, STEP); acc -= STEP; }
+  syncMonteUi();
+  relojMonte(dt * 1000);
   hud.update(state, data);
   letrero?.update(state);
   capaFinal?.update(state);
@@ -309,7 +422,7 @@ const bridge: RenderBridge = {
           return;
         }
         for (let i = 0; i < n; i++) {
-          if (screen === 'play' && !landscape.matches) step(state, currentInput(), data, STEP);
+          if (screen === 'play' && !landscape.matches) { step(state, entradaDelPaso(), data, STEP); syncMonteUi(); relojMonte(STEP * 1000); }
           if (cruzaPortal(state, data) && bucle?.entrar()) { taps.clear(); if (draw) game.step(performance.now(), 1000 / 60); return; }
         }
         taps.clear();
@@ -320,7 +433,13 @@ const bridge: RenderBridge = {
       },
       get combate() { return bucle?.combate() ?? null; },
       // Ayuda de pruebas: solo existe en desarrollo y en el build de un solo archivo, nunca en dist/ (decisión 12).
-      ...(import.meta.env.DEV || import.meta.env.MODE === 'single' ? { __vencerJefe() { bucle?.vencer(); } } : {}),
+      ...(import.meta.env.DEV || import.meta.env.MODE === 'single' ? {
+        __vencerJefe() { bucle?.vencer(); },
+        __colocar(x: number, y: number) { state.player.x = x; state.player.y = y; },
+        __vidaOso(id: string, vida: number) { const o = state.monte.osos.find(v => v.id === id); if (o) o.vida = vida; },
+        __racha(fase: 'calma' | 'aviso' | 'racha') { state.monte.ventisca.fase = fase; state.monte.ventisca.t = 0; },
+        __texturas() { return mundoListo?.textures.getTextureKeys().filter(k => !k.startsWith('txt:')).length ?? 0; }, // sin los textos: textKey los cachea por frase
+      } : {}),
     });
   },
 };

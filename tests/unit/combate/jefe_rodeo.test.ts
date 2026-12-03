@@ -1,9 +1,10 @@
-// La fase 1 rodea la lumbre y la mesa en vez de clavarse contra ellas.
+// La fase 1 rodea la lumbre y la mesa en vez de clavarse contra ellas. Con la arena real (sin sólidos) ya no camina:
+// estas pruebas usan `cfgSolidos`, la config vieja, para que el rodeo siga probado si un juego de datos lo vuelve a activar.
 import { describe, expect, it } from 'vitest';
 import { distancia, normalizar } from '../../../src/game/combate/geometria';
 import { pasoCombate } from '../../../src/game/combate/combate';
 import type { EstadoCombate, Vec } from '../../../src/game/combate/tipos';
-import { cfg, congelar, nuevo, quieto } from './ayuda';
+import { cfgSolidos as cfg, congelar, nuevo, quieto } from './ayuda';
 
 const F = cfg.jefe.fases[0];
 const L = cfg.arena.lumbre;
@@ -17,7 +18,7 @@ function metaDe(p: Vec): Vec {
 }
 
 function escena(jefe: Vec, jugador: Vec): EstadoCombate {
-  const c = nuevo();
+  const c = nuevo(undefined, 7, cfg);
   congelar(c);
   c.jefe.fase = 1;
   c.jefe.x = jefe.x;
@@ -85,5 +86,16 @@ describe('fase 1: el jefe rodea los obstáculos', () => {
     });
     expect(desvio).toBeLessThan(0.01);
     expect(distancia(ini, c.jefe)).toBeCloseTo(Math.min(largo, F.velocidad * 5), 0);
+  });
+});
+
+describe('sin sólidos el rodeo no hace nada', () => {
+  it('destinoRodeando devuelve la meta recta si ni la lumbre ni la mesa son sólidas', async () => {
+    const { destinoRodeando } = await import('../../../src/game/combate/rodeo');
+    const libre = structuredClone(cfg);
+    libre.arena.lumbre.solida = false;
+    libre.arena.mesa.solida = false;
+    const meta = { x: 0, y: 30 };
+    expect(destinoRodeando(libre, 20, { x: 0, y: -60 }, meta)).toEqual(meta);
   });
 });

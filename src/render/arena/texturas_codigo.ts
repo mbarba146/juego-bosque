@@ -100,6 +100,22 @@ export function zonaCobija(frame: 0 | 1, w = 48, h = 30): string[] {
 /** Alfas de los 4 escalones del anillo de niebla, de dentro hacia fuera (arte-v2 §2.12). */
 export const ALFAS_NIEBLA = [0.2, 0.4, 0.6, 0.8] as const;
 
+/** Alfa de la niebla `f` fuera del cerco de ventisca (se baja para que se vean los árboles blancos). */
+export const ALFA_NIEBLA_FUERA = 0.4;
+
+/**
+ * Alfa de la niebla `f` a la distancia `d` del centro. La banda de ventisca va por DENTRO del borde duro `radio`:
+ * de `radio - ancho` a `radio`, 4 escalones iguales (ALFAS_NIEBLA); de `radio` a `radio + ancho`, plano en el último
+ * alfa (el cerco de afuera); más allá, ALFA_NIEBLA_FUERA. Todo en píxeles lógicos, sin degradado.
+ */
+export function alfaNiebla(d: number, radio: number, ancho: number): number {
+  const ini = radio - ancho;
+  if (d < ini) return 0;
+  if (d >= radio + ancho) return ALFA_NIEBLA_FUERA;
+  const paso = ancho / ALFAS_NIEBLA.length;
+  return ALFAS_NIEBLA[Math.min(ALFAS_NIEBLA.length - 1, Math.floor((d - ini) / paso))];
+}
+
 /**
  * Anillo de niebla del borde de la arena: rejilla cuadrada de lado 2·(radio+ancho) con los dígitos '1'..'4'
  * (escalón, ver ALFAS_NIEBLA) entre `radio` y `radio+ancho`, en escalones iguales y sin degradado; '.' en el resto.

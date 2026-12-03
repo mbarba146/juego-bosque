@@ -16,8 +16,18 @@ import type { Animal, Cost, Customer, GameData, GameEvent, Progress, State, Tree
 import { PAL, hexNum } from './paleta';
 import { allSprites } from './sprites';
 import { Reacciones } from './reacciones';
+import { VistaEstructuras } from './estructuras/vista';
 import { etapaClienta } from '../game/narrativa/reacciones';
 import { buildTextures, textKey, type ZoneBand } from './texturas';
+import { FichasCarga, type FichaVista } from './acopio';
+import { piezasApiladas, resumenCarga } from '../game/acopio';
+import type { EventoMonte } from '../game/osos/tipos';
+import { Huellas, Lagrimas, NieveRamas, Ventisca } from './nieve';
+import { OfrendaVista } from './ofrenda_vista';
+import { filasOfrenda } from './ofrenda_filas';
+import { ICONO_OFRENDA } from './matrices_ofrenda';
+import { VistaOsos } from './osos/vista_osos';
+import { eventosDelMonte } from './monte_eventos';
 
 /** Lo que la escena necesita del resto de la página. */
 export interface RenderBridge {
@@ -41,6 +51,7 @@ const DEPTH_FX = 6000;
 const DEPTH_GROUND_ITEMS = 10;
 const PILE_SHOW = 8;
 const MAX_ENTRIES = 4;
+const DEPTH_VELO_VENTISCA = 5500; // el velo; los copos van encima y los avisos de los osos por encima de todo
 const CULL = 330; // los círculos más lejos que esto de la cámara no se dibujan
 
 interface Entry { icon: Phaser.GameObjects.Image; txt: Phaser.GameObjects.Image }
@@ -64,7 +75,11 @@ interface CustomerVis {
   bar: Phaser.GameObjects.Image; barBack: Phaser.GameObjects.Image; pauseIcon: Phaser.GameObjects.Image;
 }
 
-interface EmployeeVis { body: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image }
+interface EmployeeVis {
+  body: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image;
+  /** Solo carreteros: fichas y piezas apiladas de la carreta, y lo último que llevaba (para el vuelo al descargar). */
+  fichas?: FichasCarga; pila?: Phaser.GameObjects.Image[]; ultima?: string[];
+}
 
 const clampN = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const smooth = (p: number): number => 0.5 - 0.5 * Math.cos(Math.PI * clampN(p, 0, 1));
@@ -91,9 +106,14 @@ export class MundoScene extends Phaser.Scene {
   private seller!: Phaser.GameObjects.Image;
   private cashiers: Phaser.GameObjects.Image[] = [];
   private lenera!: Phaser.GameObjects.Image;
+  private estructuras!: VistaEstructuras;
   private stockLabels: { key: string; img: Phaser.GameObjects.Image }[] = [];
   private dropBoxImg!: Phaser.GameObjects.Image;
-  private encino!: Phaser.GameObjects.Image;
+  private acopioFichas!: FichasCarga;
+  private ofrenda!: OfrendaVista;
+  private acopioBarra!: Phaser.GameObjects.Image;
+  private acopioFondo!: Phaser.GameObjects.Image;
+  private acopioPop = 0;
   private door!: Phaser.GameObjects.Image;
   private cabin!: Phaser.GameObjects.Image;
   private counterImg!: Phaser.GameObjects.Image;
@@ -116,6 +136,19 @@ export class MundoScene extends Phaser.Scene {
   private hiredSeen = new Set<number>();
   private fencesReady = false;
   private reacciones!: Reacciones;
+  // Zona 5 (vuelta 3): los osos, la nieve y la escopeta en su percha.
+  private vistaOsos!: VistaOsos;
+  private lagrimas!: Lagrimas;
+  private huellas!: Huellas;
+  private ramas!: NieveRamas;
+  private ventisca!: Ventisca;
+  private percha!: Phaser.GameObjects.Image;
+  /** Destello de la escopeta en su percha (1 px que se enciende 120 ms cada 2,5 s). */
+  private perchaBrillo!: Phaser.GameObjects.Image;
+  /** Chevrones de borde: avisan de un oso que se acerca por encima del HUD (osos en ALERTA, ACECHO o AVISO). */
+  private chevrones: Phaser.GameObjects.Image[] = [];
+  /** Eventos del monte de este cuadro: `handleEvents` vacía `state.events`, así que se guardan antes. */
+  private eventosMonte: EventoMonte[] = [];
 
   constructor(bridge: RenderBridge) {
     super('mundo');
@@ -142,6 +175,7 @@ export class MundoScene extends Phaser.Scene {
     this.makeShadows();
     this.buildFences(w.width);
     this.buildStatics();
+    this.estructuras = new VistaEstructuras(this, data, this.counterImg, this.bridge.reducedMotion); // B6: crecen al contratar
 
     const st = this.bridge.state();
     for (const t of st.trees) this.addTree(t);
@@ -168,6 +202,7 @@ export class MundoScene extends Phaser.Scene {
     }
     for (let i = 0; i < 26; i++) this.ambient.push(this.add.image(0, 0, 'pixel').setOrigin(0, 0).setScrollFactor(0).setVisible(false).setDepth(DEPTH_FX - 1));
     this.layoutScreen();
+    this.montarNieveYOsos();
     this.reacciones = new Reacciones(this, data, (k, x, y, f) => this.mk(k, x, y, f), this.bridge.reducedMotion);
 
     this.syncFrame(0, true);
@@ -257,7 +292,14 @@ export class MundoScene extends Phaser.Scene {
     const lm = layout.landmarks;
     this.dropBoxImg = this.mk('caja_acopio_z4', lm.drop_box[0], lm.drop_box[1]).setDepth(lm.drop_box[1]);
     this.mk('sombra_24', lm.drop_box[0], lm.drop_box[1]).setDepth(lm.drop_box[1] - 0.5);
-    this.encino = this.mk('arbol_antiguo_z5', lm.encino[0], lm.encino[1]).setDepth(lm.encino[1] - 0.2).setVisible(false);
+    this.acopioFichas = new FichasCarga(3, () => this.add.image(0, 0, 'tronco'), (t, rojo) => this.fichaTexto(t, rojo));
+    this.ofrenda = new OfrendaVista(this, 4001);
+    if (!this.textures.exists('acopio_px')) {
+      const px = this.textures.createCanvas('acopio_px', 1, 1);
+      if (px) { const c = px.getContext(); c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1, 1); px.refresh(); }
+    }
+    this.acopioFondo = this.add.image(0, 0, 'acopio_px').setTint(hexNum(PAL.k)).setVisible(false);
+    this.acopioBarra = this.add.image(0, 0, 'acopio_px').setVisible(false);
     this.door = this.mk('puerta_arena_z5', lm.arena_door[0], lm.arena_door[1]).setDepth(lm.arena_door[1]);
     // La cabaña junto a la arena: aparece al construirla (arte-v2 §2.9), en el sitio de su círculo.
     const cab = layout.upgrade_circles.cabana;
@@ -273,9 +315,9 @@ export class MundoScene extends Phaser.Scene {
 
   private addTree(t: Tree): void {
     const k = this.treeKeys(t);
-    const lm = this.bridge.data.layout.landmarks;
-    const marked = t.kind === 'ancient' && t.x === lm.encino[0] && t.y === lm.encino[1];
-    const tree = this.mk(k.tree, t.x, t.y).setDepth(t.y).setFlipX(t.variant === 1 && !marked);
+    // El árbol antiguo usa el fotograma de su variante (la cara asimétrica y la lágrima no se voltean); los demás se voltean.
+    const antiguo = t.kind === 'ancient';
+    const tree = this.mk(k.tree, t.x, t.y, antiguo ? t.variant : 0).setDepth(t.y).setFlipX(!antiguo && t.variant === 1);
     const stump = this.mk(k.stump, t.x, t.y).setDepth(t.y);
     this.trees.set(t.id, { tree, stump, shakeAt: -10 });
     this.add.image(t.x, t.y - 1, t.kind === 'ancient' ? 'sombra_36' : 'sombra_24').setDepth(t.y - 0.5);
@@ -364,6 +406,7 @@ export class MundoScene extends Phaser.Scene {
   }
 
   private handleEvents(st: State): void {
+    this.eventosMonte = eventosDelMonte(st.events);
     if (st.events.length === 0) return;
     const pl = st.player;
     const lay = this.bridge.data.layout;
@@ -373,6 +416,8 @@ export class MundoScene extends Phaser.Scene {
           if (e.kind === 'tree') {
             const t = this.trees.get(e.id);
             if (t) t.shakeAt = this.clock;
+            const arb = st.trees.find(k => k.id === e.id);
+            if (arb?.kind === 'ancient' && arb.zone === 5) this.ramas.soltar(arb.x, arb.y, this.clock * 1000);
             this.splinters(e.x - e.face * 4, e.y - 12, e.face);
             if (!this.bridge.reducedMotion && !e.by) this.cameras.main.shake(60, 0.004);
           } else {
@@ -403,9 +448,39 @@ export class MundoScene extends Phaser.Scene {
           const c = lay.counter;
           const wood = this.isFirewood(e.item);
           const m = this.mk(wood ? 'tronco' : 'carne', pl.x, pl.y - 20).setDepth(DEPTH_FX);
+          if (e.to === 'box') {
+            const ic = this.itemIcon(e.item);
+            m.setTexture(ic.tex);
+            if (ic.tint !== null) m.setTint(ic.tint);
+            const b = lay.landmarks.drop_box;
+            this.arc(m, pl.x, pl.y - 20, b[0], b[1] - 22, 12, 200, 'Quad.easeOut', () => { m.destroy(); this.acopioPop = 0.14; });
+            this.squash(this.prota, 21 / 20, 140);
+            break;
+          }
           const tx = wood ? c.lenera_x : c.meat_x, ty = (wood ? c.lenera_y : c.meat_y) - 6;
           this.arc(m, pl.x, pl.y - 20, tx, ty, 10, 220, 'Quad.easeOut', () => m.destroy());
           this.squash(this.prota, 21 / 20, 140);
+          break;
+        }
+        case 'cart_load': {
+          if (this.employees.has(e.id)) this.poof(e.x, e.y - 4);
+          break;
+        }
+        case 'cart_unload': {
+          const v = this.employees.get(e.id);
+          const items = v?.ultima ?? [];
+          const c = lay.counter;
+          const volar = Math.min(items.length, 6);
+          for (let i = 0; i < volar; i++) {
+            const it = items[Math.floor((i * items.length) / volar)];
+            const wood = this.isFirewood(it);
+            const ic = this.itemIcon(it);
+            const m = this.mk(ic.tex, e.x, e.y - 10).setDepth(DEPTH_FX);
+            if (ic.tint !== null) m.setTint(ic.tint);
+            const tx = wood ? c.lenera_x : c.meat_x, ty = (wood ? c.lenera_y : c.meat_y) - 6;
+            this.time.delayedCall(i * 60, () => this.arc(m, e.x, e.y - 10, tx, ty, 14, 380, 'Quad.easeOut', () => m.destroy()));
+          }
+          this.floatText(`+${e.n}`, e.x, e.y - 28);
           break;
         }
         case 'coins': {
@@ -484,8 +559,9 @@ export class MundoScene extends Phaser.Scene {
       v.tree.setVisible(t.alive).setX(t.x + dx);
       v.stump.setVisible(!t.alive);
     }
-    // El encino marcado: la escopeta cuelga de él hasta comprarla.
-    this.syncEncino(st, stats.shotgun);
+    this.estructuras.sync(st, this.clock);
+    // La escopeta cuelga de su percha hasta comprarla.
+    this.syncPercha(stats.shotgun);
 
     // Animales: saltan al huir, el jabalí escarba antes de embestir.
     for (const a of st.animals) {
@@ -538,6 +614,7 @@ export class MundoScene extends Phaser.Scene {
     this.syncShopProps(st, stats.seller, stats.hires.cajera ?? 0);
     this.syncCustomers(st);
     this.syncEmployees(st);
+    this.syncAcopio(st, dt);
     this.syncPole(st);
     this.syncUpgrades(st);
     this.syncDoor(st);
@@ -548,16 +625,124 @@ export class MundoScene extends Phaser.Scene {
     this.syncCamera(st, dt, snap);
     this.syncLook(st);
     this.reacciones.sync(st, this.clock);
+    this.syncMonte(st);
   }
 
-  private syncEncino(st: State, shotgun: boolean): void {
-    const lm = this.bridge.data.layout.landmarks;
-    const t = st.trees.find(k => k.kind === 'ancient' && k.x === lm.encino[0] && k.y === lm.encino[1]);
-    this.encino.setVisible(false);
-    if (!t) return;
-    // El árbol marcado se dibuja con el fotograma de la escopeta colgada o del hueco que deja.
-    const v = this.trees.get(t.id);
-    v?.tree.setFrame(shotgun ? 1 : 0);
+  // ---- Zona 5: osos, nieve y percha ---------------------------------------------------------------
+  /** Crea la vista de los osos, la ventisca, las lágrimas, las huellas, la nieve de las ramas, los pinos nevados y la percha. */
+  private montarNieveYOsos(): void {
+    const { data, reducedMotion } = this.bridge;
+    const lm = data.layout.landmarks;
+    for (const [x, y] of lm.pinos_nevados) {
+      this.mk('pino_nevado', x, y).setDepth(y);
+      this.add.image(x, y - 1, 'sombra_24').setDepth(y - 0.5);
+    }
+    // La escopeta colgada de un poste del portón, del lado de la zona 4 (osos-v3 §3): se dibuja una vez en un lienzo pequeño.
+    if (!this.textures.exists('percha_escopeta')) {
+      const tex = this.textures.createCanvas('percha_escopeta', 22, 18);
+      if (tex) {
+        const c = tex.getContext();
+        const r = (col: string, x: number, y: number, w: number, h: number): void => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+        r(PAL.c, 10, 4, 3, 14); r(PAL.m, 10, 4, 1, 14);
+        // Escopeta de 2 px de cañón con contorno oscuro de 1 px (se lee sobre el verde de la zona 4) y culata de 4×3.
+        r(PAL.k, 0, 0, 16, 5); r(PAL.k, 14, 0, 8, 7);
+        r(PAL.i, 1, 1, 14, 2); r(PAL.a, 1, 1, 14, 1); r(PAL.k, 1, 3, 14, 1);
+        r(PAL.m, 15, 1, 6, 4); r(PAL.c, 17, 3, 4, 3);
+        tex.refresh();
+      }
+    }
+    this.percha = this.add.image(lm.escopeta_percha[0], lm.escopeta_percha[1], 'percha_escopeta').setOrigin(0.5, 1).setDepth(lm.escopeta_percha[1]);
+    this.add.image(lm.escopeta_percha[0], lm.escopeta_percha[1] - 1, 'sombra_12').setDepth(lm.escopeta_percha[1] - 0.5);
+    // El 1 px del destello va sobre la punta del cañón (el lienzo mide 22×18 y el origen es abajo al centro).
+    this.perchaBrillo = this.add.image(lm.escopeta_percha[0] - 11 + 2, lm.escopeta_percha[1] - 18 + 1, 'pixel').setOrigin(0, 0).setTint(hexNum(PAL.x)).setDepth(lm.escopeta_percha[1] + 0.1).setVisible(false);
+    // La vista dibuja los pies en jugador.y + radio; el mundo usa player.y como pies, así que el radio se pone a 0.
+    const combate = { ...data.combate, jugador: { ...data.combate.jugador, hitbox_radio_px: 0 } };
+    this.vistaOsos = new VistaOsos(this, {
+      cfg: data.osos, combate, reducirMovimiento: reducedMotion,
+      temblor: (ms, f) => { if (!reducedMotion) this.cameras.main.shake(ms, f); },
+      profundidadAviso: DEPTH_VELO_VENTISCA + 100, // los avisos por encima del velo: nunca se tapan
+    });
+    this.lagrimas = new Lagrimas(this, reducedMotion);
+    this.huellas = new Huellas(this, reducedMotion);
+    this.ramas = new NieveRamas(this, reducedMotion);
+    this.ventisca = new Ventisca(this, data.osos.ventisca, { reducido: reducedMotion, profundidad: DEPTH_VELO_VENTISCA, refuerzoVelo: 1, coposVisibles: true });
+    this.montarChevrones();
+  }
+
+  /** Un cuadro de la zona 5: osos, ventisca, huellas, lágrimas y nieve de las ramas. El protagonista del mundo cede su lugar. */
+  private syncMonte(st: State): void {
+    const m = st.monte, pl = st.player, cam = this.cameras.main;
+    const ms = this.clock * 1000;
+    const dentro = m.dentro;
+    this.prota.setVisible(!dentro);
+    this.protaShadow.setVisible(!dentro);
+    if (dentro) this.axe.setVisible(false);
+    this.vistaOsos.sync(m, ms, this.eventosMonte);
+    const arboles = st.trees.filter(t => t.kind === 'ancient' && t.zone === 5 && t.alive).map(t => ({ id: t.id, x: t.x, y: t.y }));
+    this.lagrimas.sync(arboles, ms);
+    for (const e of this.eventosMonte) {
+      if (e.t !== 'oso_choque' || !e.contraArbol) continue;
+      const cerca = arboles.find(a => Math.hypot(a.x - e.x, a.y - e.y) < 40);
+      if (cerca) this.ramas.soltar(cerca.x, cerca.y, ms);
+    }
+    this.ramas.sync(ms);
+    if (dentro) {
+      this.huellas.pisar('jugador', 0, pl.x, pl.y, ms);
+      for (const o of m.osos) {
+        if (o.estado === 'MUERTO') this.huellas.olvidar('oso', o.id);
+        else this.huellas.pisar('oso', o.id, o.x, o.y, ms);
+      }
+    }
+    this.huellas.sync(ms);
+    if (!dentro) { this.ventisca.ocultar(); return; }
+    const v = m.ventisca, cfg = this.bridge.data.osos.ventisca;
+    const avance = v.fase === 'aviso' ? v.t / cfg.aviso_s : v.fase === 'racha' ? v.t / cfg.racha_s : 0;
+    // El velo y los copos se recortan en el borde sur de la zona 5: la zona 4 que asoma por abajo no lleva ventisca (R2 G3).
+    const frontera = this.bridge.data.balance.zones[`zone_${this.bridge.data.osos.zona}`].y_max - cam.scrollY;
+    this.ventisca.sync(v.fase, avance, { x: pl.x - cam.scrollX, y: pl.y - 10 - cam.scrollY }, ms, frontera);
+    this.syncChevrones(m.osos, cam.scrollX, cam.scrollY);
+  }
+
+  /** Cuatro chevrones rojos de 9×6 px, reutilizados: el aviso de borde de la fila 3 (R2 G4). */
+  private montarChevrones(): void {
+    if (!this.textures.exists('chevron_oso')) {
+      const tex = this.textures.createCanvas('chevron_oso', 11, 7);
+      if (tex) {
+        const c = tex.getContext();
+        // Punta hacia arriba: contorno oscuro de 1 px y relleno rojo.
+        const fila = (col: string, y: number, x0: number, w: number): void => { c.fillStyle = col; c.fillRect(x0, y, w, 1); };
+        for (let y = 0; y < 7; y++) { fila(PAL.k, y, 5 - Math.min(y, 5), 1 + 2 * Math.min(y, 5)); }
+        for (let y = 1; y < 6; y++) { fila(PAL.e, y, 6 - Math.min(y, 5), 2 * Math.min(y, 5) - 1); }
+        tex.refresh();
+      }
+    }
+    for (let i = 0; i < 4; i++) this.chevrones.push(this.add.image(0, 0, 'chevron_oso').setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH_VELO_VENTISCA + 120).setVisible(false));
+  }
+
+  /** Un chevron bajo la fila 3 del HUD (y = 124 pt) por cada oso que se acerca y cuya figura queda detrás de las píldoras. */
+  private syncChevrones(osos: State['monte']['osos'], scrollX: number, scrollY: number): void {
+    const w = this.scale.width;
+    const cssW = this.game.canvas.getBoundingClientRect().width;
+    const k = cssW > 0 ? cssW / w : 1.5; // pt por px de juego
+    const umbral = 124 / k;
+    let n = 0;
+    for (const o of osos) {
+      if (n >= this.chevrones.length) break;
+      if (o.estado !== 'ALERTA' && o.estado !== 'ACECHO' && o.estado !== 'AVISO') continue;
+      const sy = o.y - scrollY;
+      if (sy >= umbral) continue;
+      const sx = clampN(o.x - scrollX, 8, w - 8);
+      this.chevrones[n++].setPosition(Math.round(sx), Math.round(umbral)).setVisible(true);
+    }
+    for (; n < this.chevrones.length; n++) this.chevrones[n].setVisible(false);
+  }
+
+  /** La escopeta cuelga de su percha, junto al portón de la zona 5, hasta que se compra. */
+  private syncPercha(shotgun: boolean): void {
+    this.percha.setVisible(!shotgun);
+    // Destello: 120 ms cada 2,5 s; con movimiento reducido no parpadea nada.
+    const brilla = !shotgun && !this.bridge.reducedMotion && (this.clock * 1000) % 2500 < 120;
+    this.perchaBrillo.setVisible(brilla);
   }
 
   /** Leñera, mostrador, vendedora y cajeros, monedas apiladas. */
@@ -572,7 +757,7 @@ export class MundoScene extends Phaser.Scene {
       if (i >= Math.min(meatItems, cdM)) { img.setVisible(false); return; }
       img.setVisible(true).setPosition(lay.meat_x + (i % 2) * 2, lay.meat_y - 3 - i * 3).setDepth(lay.y + 0.2 + i * 0.001).setFlipX(i % 2 === 1);
     });
-    this.setStockLabel(0, fw, lay.lenera_x, lay.lenera_y - 18);
+    this.setStockLabel(0, fw, lay.lenera_x, lay.lenera_y - 18 + this.estructuras.etiquetaLeneraDy);
     this.setStockLabel(1, meatItems, lay.meat_x, lay.meat_y - 34);
     const coinShown = Math.min(st.groundCoins, this.coinStack.length);
     this.coinStack.forEach((img, i) => {
@@ -618,7 +803,8 @@ export class MundoScene extends Phaser.Scene {
     }
     const p = this.bridge.data.layout.pole;
     const h = poleSize(p).h;
-    this.poleTxt?.setVisible(true).setPosition(Math.round(p.x), Math.round(p.y - h - 8));
+    const mitad = (this.poleTxt?.width ?? 0) / 2 + 4; // el poste está cerca del borde oeste: el texto no se sale del mundo
+    this.poleTxt?.setVisible(true).setPosition(Math.round(Math.min(Math.max(p.x, mitad), this.bridge.data.balance.world.width - mitad)), Math.round(p.y - h - 8));
   }
 
   private customerBody(c: Customer): { key: string; frame: number } {
@@ -693,6 +879,11 @@ export class MundoScene extends Phaser.Scene {
       let v = this.employees.get(e.id);
       if (!v) {
         v = { body: this.mk(e.kind, e.x, e.y), icon: this.mk('icono_estado', e.x, e.y).setDepth(DEPTH_FX - 10) };
+        if (e.kind === 'carretero') {
+          v.fichas = new FichasCarga(3, () => this.add.image(0, 0, 'tronco'), (t, rojo) => this.fichaTexto(t, rojo), this.add.image(0, 0, 'pixel').setOrigin(0.5, 0.5).setTint(hexNum(PAL.k)).setAlpha(0.7));
+          v.pila = [0, 1, 2, 3].map(() => this.mk('tronco', e.x, e.y).setVisible(false));
+          v.ultima = [];
+        }
         this.employees.set(e.id, v);
         if (!this.hiredSeen.has(e.id)) { this.hiredSeen.add(e.id); this.poof(e.x, e.y - 4); }
       }
@@ -705,12 +896,15 @@ export class MundoScene extends Phaser.Scene {
       v.body.setFrame(frame).setPosition(Math.round(e.x), Math.round(e.y)).setDepth(e.y).setFlipX(e.face < 0);
       // Ícono de estado (ux-v2 §6.3): hacha, carne, caja, zzz.
       const icon = e.phase === 'rest' ? 4 : e.kind === 'lenador' ? 0 : e.kind === 'cazador' ? 1 : 2;
-      v.icon.setVisible(st.mode !== 'final' && !st.arena.terminado);
+      const cargada = e.kind === 'carretero' && e.carry.length > 0;
+      v.icon.setVisible(st.mode !== 'final' && !st.arena.terminado && !cargada);
       v.icon.setFrame(icon).setPosition(Math.round(e.x), Math.round(e.y - v.body.height - 1));
+      if (v.fichas && v.pila) this.syncCarreta(v, e.carry, e.x, e.y, calm);
+      if (cargada && v.ultima) v.ultima = [...e.carry];
     }
     for (const [id, v] of this.employees) {
       if (seen.has(id)) continue;
-      v.body.destroy(); v.icon.destroy();
+      v.body.destroy(); v.icon.destroy(); v.fichas?.ocultar(); v.pila?.forEach(i => i.destroy());
       this.employees.delete(id);
     }
   }
@@ -736,11 +930,73 @@ export class MundoScene extends Phaser.Scene {
     return out;
   }
 
+  private fichaTexto(texto: string, rojo: boolean): string {
+    return textKey(this, texto, rojo ? PAL.e : PAL.w, 8);
+  }
+
+  private fichasDe(items: readonly string[], max: number): FichaVista[] {
+    const r = resumenCarga(items, max);
+    const out: FichaVista[] = r.fichas.map(f => { const ic = this.itemIcon(f.item); return { tex: ic.tex, tint: ic.tint, texto: String(f.n) }; });
+    if (r.mas > 0) out.push({ tex: null, tint: null, texto: `+${r.mas}` });
+    return out;
+  }
+
+  /** Una sola ficha con el total y el ícono del tipo que más lleva: «+13» sin ícono no decía de qué era (R2 M6). */
+  private fichasCarreta(carry: readonly string[]): FichaVista[] {
+    const cuenta = new Map<string, number>();
+    for (const it of carry) cuenta.set(it, (cuenta.get(it) ?? 0) + 1);
+    let dom = carry[0], mejor = 0;
+    for (const [it, n] of cuenta) if (n > mejor) { dom = it; mejor = n; }
+    const ic = this.itemIcon(dom);
+    return [{ tex: ic.tex, tint: ic.tint, texto: String(carry.length) }];
+  }
+
+  /** Piezas apiladas y fichas sobre una carreta; sustituyen al ícono de estado mientras lleva carga. */
+  private syncCarreta(v: EmployeeVis, carry: readonly string[], x: number, y: number, calm: boolean): void {
+    const pila = v.pila!;
+    const n = calm ? 0 : piezasApiladas(carry.length);
+    const dom = carry.length > 0 ? this.itemIcon(carry[0]) : null;
+    pila.forEach((img, i) => {
+      if (i >= n || !dom) { img.setVisible(false); return; }
+      img.setTexture(dom.tex);
+      if (dom.tint === null) img.clearTint(); else img.setTint(dom.tint);
+      img.setVisible(true).setPosition(Math.round(x + (i % 2) * 3 - 2), Math.round(y - 6 - i * 3)).setDepth(y + 0.1 + i * 0.001);
+    });
+    if (calm || carry.length === 0) v.fichas!.ocultar();
+    else v.fichas!.mostrar(this.fichasCarreta(carry), x, y - 18 - n * 3, DEPTH_FX - 5);
+  }
+
+  /** Fichas sobre el puesto de acopio, la barrita al 80 % y el aviso de lleno. */
+  private syncAcopio(st: State, dt: number): void {
+    const lm = this.bridge.data.layout.landmarks;
+    const cap = this.bridge.data.balance.employees.carretero.box_cap;
+    const visible = st.world.deepest >= 4 && st.mode !== 'final' && !st.arena.terminado;
+    const items = st.dropBox;
+    if (!visible || items.length === 0) {
+      this.acopioFichas.ocultar(); this.acopioBarra.setVisible(false); this.acopioFondo.setVisible(false);
+      this.acopioPop = 0;
+      return;
+    }
+    this.acopioPop = Math.max(0, this.acopioPop - dt);
+    const lleno = items.length >= cap;
+    const x = lm.drop_box[0], y = lm.drop_box[1] - 22 - (this.acopioPop > 0 ? 3 : 0);
+    const fichas = this.fichasDe(items, lleno ? 2 : 3); // con el aviso de lleno caben 2 tipos más "LLENO" en las 3 fichas
+    if (lleno) fichas.push({ tex: null, tint: null, texto: this.bridge.data.layout.ui.box_full });
+    this.acopioFichas.mostrar(fichas.slice(0, 3), x, y, DEPTH_FX - 5, lleno);
+    const frac = items.length / cap;
+    const d = lm.drop_box[1] - 22 + 3;
+    if (frac >= 0.8) {
+      this.acopioFondo.setVisible(true).setPosition(x, d).setDisplaySize(26, 3).setDepth(DEPTH_FX - 6);
+      this.acopioBarra.setVisible(true).setPosition(x - 12, d).setOrigin(0, 0.5).setDisplaySize(Math.max(1, Math.round(24 * Math.min(1, frac))), 1)
+        .setTint(hexNum(lleno ? PAL.e : PAL.y)).setDepth(DEPTH_FX - 5.5);
+    } else { this.acopioBarra.setVisible(false); this.acopioFondo.setVisible(false); }
+  }
+
   private itemIcon(key: string): { tex: string; tint: number | null } {
     const r = this.bridge.data.balance.resources[key];
     if (key === 'firewood_any') return { tex: 'tronco', tint: null };
     if (r?.category === 'meat') return { tex: 'carne', tint: key === 'meat_bear' ? 0xc4a07a : null };
-    if (key === 'wood_ancient') return { tex: 'tronco', tint: 0xf7c548 };
+    if (key === 'wood_ancient') return { tex: 'tronco', tint: 0xe4e9ee };
     if (key === 'wood_oak') return { tex: 'tronco', tint: 0xd98a52 };
     if (key === 'wood_birch') return { tex: 'tronco', tint: 0xfbecc8 };
     return { tex: 'tronco', tint: null };
@@ -750,6 +1006,7 @@ export class MundoScene extends Phaser.Scene {
     const data = this.bridge.data;
     const cam = this.cameras.main;
     const spots = this.spots(st);
+    let ofrendaVista = false;
     const shown = new Set(spots.map(s => s.id));
     for (const [id, v] of this.circleVis) {
       if (shown.has(id)) continue;
@@ -771,8 +1028,8 @@ export class MundoScene extends Phaser.Scene {
       const rows: { tex: string; tint: number | null; n: number }[] = [];
       const coinsLeft = Math.max(0, sp.cost.coins - sp.paid.coins);
       if (sp.cost.coins > 0) rows.push({ tex: 'moneda', tint: null, n: coinsLeft });
-      for (const [k, need] of Object.entries(sp.cost.items)) {
-        const ic = this.itemIcon(k);
+      for (const [k, need] of sp.id === '__arena' ? [] : Object.entries(sp.cost.items)) {
+        const ic = ICONO_OFRENDA[k] ? { tex: ICONO_OFRENDA[k], tint: null } : this.itemIcon(k);
         rows.push({ tex: ic.tex, tint: ic.tint, n: Math.max(0, need - (sp.paid.items[k] ?? 0)) });
       }
       const sig = rows.map(r => `${r.tex}${r.n}`).join('|') + `/${sp.locked}/${sp.card}/${sp.name}`;
@@ -788,7 +1045,11 @@ export class MundoScene extends Phaser.Scene {
       }
       const shownRows = rows.slice(0, MAX_ENTRIES);
       const widths = shownRows.map((_, i) => 10 + v!.entries[i].txt.width + 4);
-      let cx = Math.round(sp.x - widths.reduce((a, b) => a + b, 0) / 2);
+      // Las etiquetas nunca se cortan en el borde de la pantalla: 5 px de juego (≈8 pt) de margen (R2 m3).
+      const MARGEN = 5, izq = cam.scrollX + MARGEN, der = cam.scrollX + this.scale.width - MARGEN;
+      const acotar = (x: number, ancho: number): number => Math.round(clampN(x, izq + ancho / 2, Math.max(izq + ancho / 2, der - ancho / 2)));
+      const anchoPrecio = widths.reduce((a, b) => a + b, 0);
+      let cx = acotar(sp.x, anchoPrecio) - Math.round(anchoPrecio / 2);
       v.entries.forEach((en, i) => {
         const r = shownRows[i];
         if (!r) { en.icon.setVisible(false); en.txt.setVisible(false); return; }
@@ -803,9 +1064,15 @@ export class MundoScene extends Phaser.Scene {
       // La ayuda para el torpe: una hoja que cae sobre el precio.
       const fall = (this.clock * 8) % 10;
       v.leaf.setVisible(sp.discount).setPosition(Math.round(sp.x - 10 + Math.sin(this.clock * 3) * 3), Math.round(ty - 12 + fall));
-      v.name1.setVisible(true).setPosition(sp.x, sp.y + 13).setAlpha(sp.locked ? 0.7 : 1);
-      v.name2.setVisible(true).setPosition(sp.x, sp.y + 21).setAlpha(sp.locked ? 0.7 : 1);
+      v.name1.setVisible(true).setPosition(acotar(sp.x, v.name1.width), sp.y + 13).setAlpha(sp.locked ? 0.7 : 1);
+      v.name2.setVisible(true).setPosition(acotar(sp.x, v.name2.width), sp.y + 21).setAlpha(sp.locked ? 0.7 : 1);
+      if (sp.id === '__arena') {
+        ofrendaVista = true;
+        const cerca = Math.hypot(st.player.x - sp.x, st.player.y - sp.y) <= data.layout.buy.radius * 4;
+        this.ofrenda.mostrar(filasOfrenda(sp.cost.items, sp.paid.items, textos().ofrenda.pistas), sp.x, ty - 2, izq, der, cerca);
+      }
     }
+    if (!ofrendaVista) this.ofrenda.ocultar();
   }
 
   private hideCircle(v: CircleVis): void {
@@ -879,7 +1146,9 @@ export class MundoScene extends Phaser.Scene {
     const pl = st.player;
     const look = pl.moving ? pl.face * 10 : 0;
     let tx = worldW <= w ? -(w - worldW) / 2 : clampN(pl.x + look - w / 2, 0, worldW - w);
-    let ty = clampN(pl.y - h * 0.42, 0, worldH - h);
+    // En la zona 5 el jugador baja en pantalla: el HUD de tres filas tapa el norte, de donde llegan los osos (R2 G4).
+    const bajaMonte = st.monte.dentro ? Math.round(h * 0.12) : 0;
+    let ty = clampN(pl.y - h * 0.42 - bajaMonte, 0, worldH - h);
     let direct = false;
     // Celebración: la cámara viaja a la zona nueva, se queda y vuelve (ux-v2 §3.1: 150–900 ms y 2900–3600 ms).
     if (st.celebration && st.mode === 'zone') {

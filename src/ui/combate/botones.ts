@@ -106,9 +106,12 @@ export function crearBotones(root: HTMLElement, opciones: { combatesJugados: num
   const soltar = (): void => {
     punteros.clear();
     tecDisparo = false;
+    pendRodar = false; // una tecla pulsada con la capa oculta no debe rodar ni beber al volver a mostrarla
+    pendFrasco = false;
     (Object.keys(btns) as IdBoton[]).forEach(marcar);
   };
   const alTeclaAbajo = (e: KeyboardEvent): void => {
+    if (root.hidden) return; // fuera del monte o de la arena, Shift, Q y Espacio no son de esta capa
     if (e.code === 'Space') { e.preventDefault(); if (!tecDisparo) { tecDisparo = true; accion('disparar'); marcar('disparar'); } }
     else if (e.repeat) return;
     else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { accion('rodar'); }

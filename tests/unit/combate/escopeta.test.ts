@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avanzar, cfg, congelar, entrada, nuevo, paso } from './ayuda';
+import { avanzar, cfg, cfgSolidos, congelar, entrada, nuevo, paso } from './ayuda';
 import { pasoCombate } from '../../../src/game/combate/combate';
 import { danoPorRecorrido, direccionDeDisparo } from '../../../src/game/combate/escopeta';
 import { rotar } from '../../../src/game/combate/geometria';
@@ -35,7 +35,8 @@ describe('caída de daño (prueba 10)', () => {
   });
 
   it('a quemarropa un disparo hace 10 y es quemarropa', () => {
-    const c = frenteAlJefe(28);
+    // A 8 px del borde del hitbox (dentro del daño pleno y de `quemarropa_px`), cualquiera sea su radio.
+    const c = frenteAlJefe(cfg.jefe.fases[0].hitbox_radio_px + 8);
     paso(c, { disparar: true });
     expect(c.jefe.vida).toBeCloseTo(cfg.jefe.vida - 10, 6);
     expect(c.eventos.find((e) => e.t === 'impacto_jefe')).toMatchObject({ dano: 10, quemarropa: true });
@@ -61,7 +62,7 @@ describe('caída de daño (prueba 10)', () => {
 
   it('la mesa bloquea los perdigones y el disparo sin mesa sí daña', () => {
     const montar = () => {
-      const c = nuevo();
+      const c = nuevo(undefined, 7, cfgSolidos);
       c.jugador.x = -64;
       c.jugador.y = 0;
       c.jugador.mira = { x: 0, y: -1 };
@@ -69,12 +70,13 @@ describe('caída de daño (prueba 10)', () => {
       c.jefe.y = -80;
       return c;
     };
+    // La mesa real ya no bloquea (arena sin sólidos): la regla se prueba con la config que la hace sólida.
     const c = montar();
-    paso(c, { disparar: true });
+    pasoCon(c, cfgSolidos);
     expect(c.jefe.vida).toBe(cfg.jefe.vida);
     expect(c.eventos.filter((e) => e.t === 'impacto_obstaculo').length).toBe(8);
     const libre = montar();
-    const cfg2 = JSON.parse(JSON.stringify(cfg));
+    const cfg2 = JSON.parse(JSON.stringify(cfgSolidos));
     cfg2.arena.mesa.bloquea_perdigones = false;
     libre.jugador.cadMs = 1e9;
     pasoCon(libre, cfg2);
@@ -180,7 +182,7 @@ describe('patrón, cadencia, retroceso y ayuda de puntería', () => {
     c.jefe.x = 0;
     c.jefe.y = 40;
     c.jugador.x = 0;
-    c.jugador.y = 68;
+    c.jugador.y = 40 + cfg.jefe.fases[0].hitbox_radio_px + 8;
     paso(c, { disparar: true });
     expect(cfg.jefe.vida - c.jefe.vida).toBeCloseTo(10 * 1.24, 5);
   });

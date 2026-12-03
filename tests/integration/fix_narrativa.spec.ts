@@ -73,8 +73,8 @@ for (const id of [1, 3, 7, 9, 10, 11, 13, 14, 15]) {
     // El conejito de la firma imitada no tiene las orejas arriba: sus dos primeras filas están vacías.
     if (id === 10) expect(r.filasVacias).toBeGreaterThanOrEqual(2);
     if (id === 9 || id === 14) expect(r.filasVacias).toBe(0);
-    if (id === 15) expect(r.cuerpo).toBe('19px');
-    if (id === 1) expect(r.cuerpo).not.toBe('19px');
+    if (id === 15) expect(r.cuerpo).toBe('20px');
+    if (id === 1) expect(r.cuerpo).not.toBe('20px');
     await page.screenshot({ path: `${CAPTURAS}/fn-carta-${id}.png` });
   });
 }
@@ -129,7 +129,7 @@ test('al comprar la cabaña sale su línea', async ({ page }) => {
     return st.upgrades.bought.includes('cabana');
   }, { x: cx, y: cy });
   expect(comprada).toBe(true);
-  await expect(page.locator('.despertar')).toHaveText(textos.puerta.cabana.linea_al_comprar);
+  await expect(page.locator('.despertar:not(.aviso-monte)')).toHaveText(textos.puerta.cabana.linea_al_comprar);
   await page.screenshot({ path: `${CAPTURAS}/fn-cabana-comprada.png` });
 });
 

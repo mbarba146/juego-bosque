@@ -12,6 +12,12 @@ export const layout = leer('mundo_layout.json');
 /** iPhone 11: 414×896 pt, factor 2, táctil. */
 export const IPHONE_11 = { viewport: { width: 414, height: 896 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } as const;
 
+/**
+ * Carpeta de capturas de una prueba: relativa al worktree que se prueba (no al checkout principal). La variable de entorno
+ * CAPTURAS_V3 la cambia (por ejemplo, para dejar las capturas en otra carpeta).
+ */
+export const carpetaCapturas = (sub: string): string => resolve(process.env.CAPTURAS_V3 ?? 'docs/capturas/v3', sub);
+
 export const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
 /** Abre el build y junta los errores de página y de consola. */

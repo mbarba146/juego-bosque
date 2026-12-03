@@ -44,10 +44,13 @@ describe('letra de cada voz', () => {
     expect(declaraciones(cb, '.cb-flotante.susurro')).toMatch(/Georgia/);
     expect(declaraciones(cb, '.cb-flotante.se-tuerce')).toMatch(/rotate\(-1\.5deg\)/);
   });
-  it('tu letra cambia con los años', () => {
+  it('la letra de Lucía cambia con los años: solo la 14 (más grande) y la 15 (de niña) se apartan de la letra común, sin efecto de prisa en la 2', () => {
     const html = leer('index.html');
-    expect(html).toMatch(/\[data-card="1"\] \.paper-body[^{]*\{[^}]*letter-spacing/);
-    expect(html).toMatch(/\[data-card="15"\] \.paper-body[^{]*\{[^}]*font-size: 19px/);
+    const conRegla = [...html.matchAll(/\[data-card="(\d+)"\]/g)].map(m => m[1]);
+    expect([...new Set(conRegla)].sort()).toEqual(['14', '15']);
+    const tam = (n: number): number => Number(new RegExp(`\\[data-card="${n}"\\] \\.paper-body[^{]*\\{[^}]*?(?:font-size: |font: )(\\d+)px`).exec(html)![1]);
+    expect(tam(15)).toBeGreaterThan(tam(14));
+    expect(html).toMatch(/\[data-card="15"\] \.paper-body[^{]*\{[^}]*cursive/);
   });
 });
 

@@ -4,10 +4,12 @@ import cfgJson from '../../data/combate.json';
 import { crearCombate } from '../../src/game/combate/combate';
 import { cargarConfig } from '../../src/game/combate/config';
 import type { EstadoCombate, Vec } from '../../src/game/combate/tipos';
-import type { FormaZona } from '../../src/game/combate/tipos_jefe';
+import { extJefe, type FormaZona } from '../../src/game/combate/tipos_jefe';
 import { createJoystick } from '../../src/ui/joystick';
 import { crearUiCombate } from '../../src/ui/combate';
 import { montarArena } from '../../src/arena/montar';
+import { colocarVaso } from './arena_vaso';
+import { colocarRojo, POSES_ROJO } from './arena_rojo';
 
 const q = new URLSearchParams(location.search);
 const cfg = cargarConfig(cfgJson);
@@ -37,8 +39,10 @@ function colocar(c: EstadoCombate, id: string): void {
   const m = /^(f\d)_(.+)$/.exec(id);
   const tipo = m ? m[1] : '', nombre = m ? m[2] : id;
   const j = c.jefe, p = c.jugador;
-  p.x = 0; p.y = 56; p.mira = { x: 0, y: -1 };
-  j.x = 0; j.y = -30;
+  p.x = cfg.arena.jugador_inicio.x; p.y = cfg.arena.jugador_inicio.y; p.mira = { x: 0, y: -1 };
+  j.x = cfg.arena.jefe_inicio.x; j.y = cfg.arena.jefe_inicio.y;
+  if (id === 'vaso_aviso' || id === 'vaso_golpe' || id === 'vaso_resto') { colocarVaso(c, cfg, id.slice(5) as 'aviso' | 'golpe' | 'resto'); return; }
+  if (POSES_ROJO.includes(id)) { colocarRojo(c, cfg, id); return; }
   if (id === 'sentado') { j.x = cfg.arena.jefe_inicio.x; j.y = cfg.arena.jefe_inicio.y; return; }
   if (id === 'caido') { p.vida = 0; c.resultado = 'caida'; p.x = -20; p.y = 30; return; }
   if (id === 'beber') { p.curaMs = 400; return; }
@@ -54,17 +58,21 @@ function colocar(c: EstadoCombate, id: string): void {
   j.apunta = norm({ x: p.x - j.x, y: p.y - j.y });
   if (nombre === 'aturdido') { j.estado = 'ATURDIDO'; return; }
   if (nombre === 'transicion') { j.estado = 'TRANSICION'; return; }
-  if (nombre === 'rendido') { j.estado = 'RENDIDO'; j.x = -30; j.y = 0; return; }
+  if (nombre === 'rendido') { j.estado = 'RENDIDO'; return; } // ya llegó a la mancha: pose de rodillas con el sobre
+  if (nombre === 'rendido_camino') { j.estado = 'RENDIDO'; j.x = -40; j.y = 20; return; }
+  if (nombre === 'final') { j.estado = 'RENDIDO'; c.eventos.push({ t: 'victoria' }); return; }
+  if (nombre === 'neutral') { j.estado = 'NEUTRAL'; return; }
+  if (nombre === 'ventisca') { const e = extJefe(j); e.vientoFase = 'racha'; e.vientoDir = { x: 1, y: 0 }; j.vientoMs = cfg.jefe.viento.duracion_ms * 0.4; return; }
   const idAtaque = nombre === 'zarpazo' ? 'zarpazo_oso' : nombre;
   const a = ataque(f, idAtaque);
   j.estado = 'TELEGRAPH'; j.ataque = idAtaque; j.tEstado = a.telegraph_ms * 0.6;
   if (idAtaque === 'conteo') j.golpeIdx = 1;
   const dir = j.apunta;
   if (idAtaque === 'cobija') for (let i = -1; i <= 1; i++) zona(c, 'cobija', p.x + i * 44, p.y - 10, { tipo: 'circulo', r: 24 }, 0.6);
-  else if (idAtaque === 'raices') zona(c, 'raices', p.x, p.y, { tipo: 'franja', ax: -32, ay: 24, bx: 32, by: 24, ancho: 12 }, 0.6);
+  else if (idAtaque === 'raices') zona(c, 'raices', p.x, p.y + 24, { tipo: 'franja', ax: p.x - 32, ay: p.y + 24, bx: p.x + 32, by: p.y + 24, ancho: 12 }, 0.6);
   else if (idAtaque === 'pinos') for (let i = 0; i < 4; i++) zona(c, 'pinos', j.x + dir.x * (30 + i * 22), j.y + dir.y * (30 + i * 22), { tipo: 'circulo', r: 10 }, 0.6);
-  else if (idAtaque === 'venados') for (let i = -1; i <= 1; i++) zona(c, 'venados', i * 48, 0, { tipo: 'franja', ax: 0, ay: -110, bx: 0, by: 110, ancho: 20 }, 0.6);
-  else if (idAtaque === 'jabali') zona(c, 'jabali', j.x, j.y, { tipo: 'franja', ax: 0, ay: 0, bx: dir.x * 180, by: dir.y * 180, ancho: 16 }, 0.6);
+  else if (idAtaque === 'venados') for (let i = -1; i <= 1; i++) zona(c, 'venados', i * 48, 0, { tipo: 'franja', ax: i * 48, ay: -110, bx: i * 48, by: 110, ancho: 20 }, 0.6);
+  else if (idAtaque === 'jabali') zona(c, 'jabali', j.x, j.y, { tipo: 'franja', ax: j.x, ay: j.y, bx: j.x + dir.x * 180, by: j.y + dir.y * 180, ancho: 16 }, 0.6);
   else if (idAtaque === 'conejos') {
     j.estado = 'ACTIVO';
     for (let i = 0; i < 5; i++) c.invocaciones.push({ id: i + 1, dueno: 'conejos', tipo: 'conejo', x: -50 + i * 25, y: -10 + (i % 2) * 14, vx: 70, vy: 0, radio: 4, vidaMs: 3000, dano: 8, solida: false });

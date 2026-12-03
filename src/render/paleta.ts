@@ -26,10 +26,12 @@ export function hexNum(hex: string): number {
   return parseInt(hex.slice(1), 16);
 }
 
-/** Las 10 claves nuevas de design/arte-v2.md §1.1 (34 colores en total). */
+/** Las 10 claves nuevas de design/arte-v2.md §1.1 y la `N` de la vuelta 3 (35 colores en total). */
 export const PAL_NUEVOS: Record<string, string> = {
   j: '#e4e9ee', q: '#aab6c6', A: '#3a68c9', Q: '#7ea4ec', F: '#454a5a',
   C: '#d6c7ab', D: '#9b8b76', G: '#6b6470', M: '#3f7a5c', L: '#a7d0c0',
+  // Vuelta 3 (osos-v3 §10.1): nieve teñida al pie de los árboles blancos, donde cae la savia.
+  N: '#e7b9b9',
 };
 
 /** Paleta completa de la vuelta 2: las 24 de la maqueta más las 10 nuevas. */
@@ -41,7 +43,8 @@ const ZONA_CAMBIOS: Record<number, Record<string, string>> = {
   2: { h: '#b8cf5e', l: '#6a9142', g: '#3a6343', v: '#587340', u: '#8a6a44' },
   3: { h: '#a3b856', l: '#567a3c', v: '#4f5d37', u: '#6e5038' },
   4: { h: '#7fa064', l: '#3f6b4c', g: '#24463f', n: '#14282a', v: '#364f3e', u: '#5f4c44', r: '#b0805a', m: '#7a5238', t: '#d6b98a', o: '#d98a52' },
-  5: { h: '#7f9a83', l: '#46685a', g: '#2a4448', n: '#172530', v: '#2f4044', u: '#4e4a58', r: '#9c7e6e', m: '#6a5056', t: '#c2b49a', o: '#c98a6a' },
+  // Zona 5 nevada (osos-v3 §10.3): suelo #c9d2da, sombra #aab6c6, piedra #5d6a78 y luz #e4e9ee; los cálidos se quedan para el cuero y la madera.
+  5: { h: '#e4e9ee', l: '#aab6c6', g: '#5d6a78', n: '#3b4456', v: '#c9d2da', u: '#aab6c6', r: '#9c7e6e', m: '#6a5056', t: '#c2b49a', o: '#c98a6a' },
   6: { h: '#c9d2da', l: '#8fa3b0', g: '#5d6a78', n: '#3b4456', v: '#e4e9ee', u: '#aab6c6', r: '#a29aa6', m: '#6b6470', c: '#4a4452' },
 };
 

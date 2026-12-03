@@ -1,4 +1,27 @@
 {
   "seed": 1,
-  "volume": { "value": 0.5, "min": 0, "max": 1, "step": 0.05 }
+  "volume": { "value": 0.5, "min": 0, "max": 1, "step": 0.05 },
+  "audio": {
+    "distancia": {
+      "tienda": {
+        "lleno_px": 160,
+        "silencio_px": 420
+      },
+      "empleados": {
+        "lleno_px": 100,
+        "silencio_px": 260
+      },
+      "piso_llamada": 0.35,
+      "corte": 0.02
+    }
+  },
+  "tira": {
+    "_nota": "Textos de la tira de la tienda (plan-v3 §1b), para su aria-label. {n} es el número.",
+    "etiqueta": "Tienda",
+    "en_fila": "{n} en fila",
+    "falta": "Falta",
+    "nada_falta": "no falta nada",
+    "urge": "hay quien se impacienta",
+    "critico": "hay quien está por irse"
+  }
 }

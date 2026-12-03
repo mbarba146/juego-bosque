@@ -127,7 +127,8 @@ test('entra, recibe daño, rueda a través del siguiente ataque sin daño y cae:
   await page.evaluate(() => window.game!.step(2, true));
   await page.screenshot({ path: `${CAPTURAS}/g1-despertar.png` });
   expect(await page.evaluate(() => window.game!.combate)).toBeNull();
-  await expect(page.locator('.cb-ui')).toHaveCount(0);
+  // La interfaz del monte (`.cb-ui.mt-ui`) vive oculta siempre en el juego; la de la arena es la otra.
+  await expect(page.locator('.cb-ui:not(.mt-ui)')).toHaveCount(0);
   expect(errores, errores.join('\n')).toEqual([]);
   expect(errores2, errores2.join('\n')).toEqual([]);
 });

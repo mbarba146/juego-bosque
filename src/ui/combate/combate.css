@@ -18,6 +18,8 @@
 .cb-jefe {
   height: 24px; padding: 4px 6px; background: rgba(26, 18, 32, 0.78); border: 2px solid var(--cb-crema);
   box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  /* La barra acaba donde empieza el botón de pausa (44 pt + 14 de margen + 6 de aire): no tapa el último manojo. */
+  margin-right: calc(64px + env(safe-area-inset-right, 0px));
 }
 .cb-jefe svg { width: 100%; height: 100%; display: block; }
 .cb-jefe line { stroke: var(--cb-crema); stroke-width: 1.6; stroke-linecap: square; }
@@ -105,7 +107,8 @@
 .cb-caida[data-escalon="4"] { opacity: 1; }
 .cb-caida-palabra { font: 700 32px/1.1 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3b2433; text-align: center; padding: 0 24px; visibility: hidden; }
 .cb-caida-icono { width: 64px; height: 64px; image-rendering: pixelated; visibility: hidden; }
-.cb-caida[data-palabra] .cb-caida-palabra, .cb-caida[data-icono] .cb-caida-icono { visibility: visible; }
+.cb-caida-linea { font: italic 20px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3b2433; text-align: center; padding: 0 28px; visibility: hidden; }
+.cb-caida[data-palabra] .cb-caida-palabra, .cb-caida[data-icono] .cb-caida-icono, .cb-caida[data-linea] .cb-caida-linea { visibility: visible; }
 
 /* Texto flotante de las líneas de la pelea */
 .cb-flotante {

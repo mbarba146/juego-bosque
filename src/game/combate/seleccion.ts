@@ -25,7 +25,7 @@ export function cobijasActivas(c: EstadoCombate): number {
   return casts.size;
 }
 
-/** Pinos sólidos vivos (máximo de la arena). */
+/** Restos de pinos vivos (máximo de la arena; ya no son sólidos, pero siguen contando). */
 export function pinosActivos(c: EstadoCombate): number {
   return c.zonas.filter((z) => z.dueno === 'pinos' && z.tipo === 'muro').length;
 }

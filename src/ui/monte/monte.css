@@ -1,0 +1,32 @@
+/* Barra y botones del monte (osos-v3 §3.4). Medidas en pt CSS; alto total de la barra <= 22 pt. */
+.mt-barra {
+  --cb-tinta: #1a1220; --cb-crema: #fbecc8; --cb-oro: #f7c548;
+  display: inline-flex; align-items: center; gap: 8px; height: 22px; box-sizing: border-box; padding: 3px 6px;
+  background: rgba(26, 18, 32, 0.78); border-radius: 4px; pointer-events: none; color: var(--cb-crema);
+}
+.mt-barra[hidden] { display: none; }
+.mt-vida { display: flex; align-items: center; gap: 4px; }
+.mt-corazon { width: 14px; height: 14px; fill: var(--cb-crema); stroke: var(--cb-tinta); stroke-width: 1.5; }
+.mt-marco { width: 72px; height: 8px; border: 2px solid var(--cb-crema); box-sizing: content-box; background: rgba(26, 18, 32, 0.78); }
+.mt-relleno { height: 100%; width: calc(var(--vida, 1) * 100%); background: var(--cb-crema); }
+.mt-vida.critica .mt-relleno { background: repeating-linear-gradient(90deg, var(--cb-crema) 0 4px, transparent 4px 6px); }
+.mt-vida.critica .mt-corazon { animation: mt-latido 1s steps(2, jump-none) infinite; }
+@keyframes mt-latido { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.mt-stamina { display: flex; align-items: center; gap: 2px; }
+.mt-seg { width: 9px; height: 8px; border: 2px solid var(--cb-oro); box-sizing: content-box; position: relative; overflow: hidden; background: rgba(26, 18, 32, 0.78); }
+.mt-seg::after { content: ''; position: absolute; inset: 0; width: calc(var(--llena, 0) * 100%); background: var(--cb-oro); }
+.mt-cartuchos { display: flex; gap: 2px; align-items: center; }
+.mt-pip { width: 5px; height: 10px; border: 2px solid var(--cb-crema); border-radius: 3px 3px 1px 1px; box-sizing: content-box; background: linear-gradient(var(--cb-oro) 0 35%, var(--cb-crema) 35%); }
+.mt-pip.vacio { background: transparent; }
+.mt-cartuchos.recargando .mt-pip.vacio { animation: mt-parpadeo 0.4s steps(2, jump-none) infinite; }
+@keyframes mt-parpadeo { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .mt-vida.critica .mt-corazon, .mt-cartuchos.recargando .mt-pip.vacio { animation: none; }
+}
+/* Tercera fila del HUD: solo la barra del monte. Va bajo la tira de la tienda. */
+.hud3 {
+  position: absolute; z-index: 5; pointer-events: none; display: flex;
+  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+}
+#app.en-arena .hud3 { display: none; }

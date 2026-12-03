@@ -110,7 +110,7 @@ describe('carretero', () => {
     expect(s.carry).toEqual([]);
     expect(s.dropBox.length + s.employees.reduce((n, e) => n + e.carry.length, 0)).toBe(3);
     s.player.x = 300; s.player.y = 2300;
-    runSeconds(s, 1 * data.balance.employees.carretero.trip_px / data.balance.employees.carretero.walk_speed + data.balance.employees.carretero.load_wait_s + 3);
+    runSeconds(s, 30); // espera, bajada por el carril (~12 s), descarga
     expect(s.stock.wood_oak).toBe(2);
     expect(s.stock.wood_birch).toBe(1);
   });

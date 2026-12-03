@@ -49,6 +49,43 @@ export function puntoEnFranja(a: Vec, b: Vec, ancho: number, p: Vec): boolean {
   return Math.hypot(p.x - px, p.y - py) <= ancho / 2 + 1e-9;
 }
 
+/** Franja tocada por un círculo de `radio` centrado en p (el hitbox): distancia al rectángulo orientado <= radio. Sin radio, igual que puntoEnFranja. */
+export function circuloTocaFranja(a: Vec, b: Vec, ancho: number, radio: number, p: Vec): boolean {
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const l = Math.hypot(abx, aby);
+  if (l < 1e-9) return distancia(a, p) <= ancho / 2 + radio;
+  const ux = abx / l;
+  const uy = aby / l;
+  const dx = p.x - (a.x + b.x) / 2;
+  const dy = p.y - (a.y + b.y) / 2;
+  const sobra = Math.hypot(Math.max(Math.abs(dx * ux + dy * uy) - l / 2, 0), Math.max(Math.abs(-dx * uy + dy * ux) - ancho / 2, 0));
+  return sobra <= radio + 1e-9;
+}
+
+/** Rectángulo (centro, ancho, alto) tocado por un círculo de `radio` en p: esquinas redondeadas. */
+export function circuloTocaRect(centro: Vec, ancho: number, alto: number, radio: number, p: Vec): boolean {
+  const sx = Math.max(Math.abs(p.x - centro.x) - ancho / 2, 0);
+  const sy = Math.max(Math.abs(p.y - centro.y) - alto / 2, 0);
+  return Math.hypot(sx, sy) <= radio + 1e-9;
+}
+
+/** Cono tocado por un círculo de `radio` en p: dentro del cono, o a `radio` o menos de su arco o de sus dos lados. */
+export function circuloTocaCono(origen: Vec, dir: Vec, r: number, anguloTotalGrados: number, radio: number, p: Vec): boolean {
+  if (puntoEnCono(origen, dir, r, anguloTotalGrados, p)) return true;
+  const dx = p.x - origen.x;
+  const dy = p.y - origen.y;
+  const d = Math.hypot(dx, dy);
+  const u = normalizar(dir);
+  const lim = Math.cos(((anguloTotalGrados / 2) * Math.PI) / 180);
+  if (d > 1e-9 && (dx * u.x + dy * u.y) / d >= lim - 1e-9) return d - r <= radio + 1e-9; // dentro del ángulo: solo falta el arco
+  const m = anguloTotalGrados / 2;
+  return [m, -m].some((g) => {
+    const e = rotar(u, g);
+    return distanciaPuntoSegmento(p, origen, { x: origen.x + e.x * r, y: origen.y + e.y * r }) <= radio + 1e-9;
+  });
+}
+
 /** Rectángulo alineado a los ejes, dado por su centro. */
 export function puntoEnRect(centro: Vec, ancho: number, alto: number, p: Vec): boolean {
   return Math.abs(p.x - centro.x) <= ancho / 2 && Math.abs(p.y - centro.y) <= alto / 2;

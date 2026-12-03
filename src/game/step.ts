@@ -5,9 +5,12 @@
 //   play    -> todo
 //   resume  -> solo la cuenta de reanudar (resumeT); al llegar a 0 pasa a play
 //   zone    -> solo la celebración de una zona nueva
+//   caido   -> solo la pantalla de caída por oso (avanzarCaida)
 //   card, diary, pause, arena -> nada (la arena la mueve el constructor 2 con su propio paso de combate)
 import { updateArenaEntry } from './arena';
 import { avanzarFinal } from './final';
+import { avanzarCaida } from './osos/caida';
+import { enMonte, fueraDelMonte, pasoMonte, puedeTalar } from './osos/monte';
 import { pickupCard, registerAction } from './cartas';
 import { updateEmployees } from './empleados';
 import { clamp, derive, dist, freeSpace, minWalkY, zoneAt } from './estado';
@@ -56,7 +59,7 @@ function nearestTarget(state: State, data: GameData, stats: Stats): Target | nul
 function harvest(state: State, data: GameData, stats: Stats, dt: number): void {
   const pl = state.player;
   pl.hitT = Math.max(0, pl.hitT - dt);
-  if (pl.stunT > 0) return;
+  if (pl.stunT > 0 || !puedeTalar(state)) return;
   const target = nearestTarget(state, data, stats);
   if (!target || pl.hitT > 0) return;
   pl.hitT = data.balance.player.hit_interval_s;
@@ -148,6 +151,7 @@ export function step(state: State, input: Input, data: GameData, dt: number = ST
   }
   if (state.mode === 'final') { avanzarFinal(state, data, dt); return; }
   if (state.mode === 'zone') { updateCelebration(state, data, dt); return; }
+  if (state.mode === 'caido') { avanzarCaida(state, data, dt, !!(input.rodar || input.disparar || input.frasco)); return; }
   if (state.mode !== 'play') return;
   const stats = derive(state, data);
   state.t += dt;
@@ -155,7 +159,8 @@ export function step(state: State, input: Input, data: GameData, dt: number = ST
   state.cards.sinceDropT += dt;
   state.idleT += dt;
   state.sinceBuyT += dt;
-  movePlayer(state, data, stats, input, dt);
+  if (enMonte(state, data)) pasoMonte(state, input, data, dt);
+  else { movePlayer(state, data, stats, input, dt); fueraDelMonte(state, data, dt); }
   if (state.arena.terminado) return; // el mundo ya terminó: se camina, nada más
   updateWorld(state, data, stats, dt);
   harvest(state, data, stats, dt);

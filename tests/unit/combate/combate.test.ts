@@ -41,8 +41,8 @@ describe('crearCombate', () => {
     expect(c.jefe.vida).toBe(cfg.jefe.vida);
     expect(c.jefe.fase).toBe(1);
     expect(c.jefe.estado).toBe('SENTADO');
-    expect(c.jefe.x).toBe(-64);
-    expect(c.jefe.y).toBe(-62);
+    expect(c.jefe.x).toBe(cfg.arena.jefe_inicio.x);
+    expect(c.jefe.y).toBe(cfg.arena.jefe_inicio.y);
     expect(c.resultado).toBe('en_curso');
   });
 

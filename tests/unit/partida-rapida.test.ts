@@ -14,8 +14,8 @@ const DISEÑO: [string, string, number][] = [
   ['camino_z3', 'Z3 Campamento', 453],
   ['vendedor', 'Vendedora', 539],
   ['camino_z4', 'Z4 Bosque viejo', 1009],
+  ['escopeta', 'Escopeta (zona 4, antes del paso)', 1630],
   ['camino_z5', 'Z5 Corazón', 1524],
-  ['escopeta', 'Escopeta', 1630],
   ['arena_pagable', 'Puerta desbloqueada (escopeta + carta 14)', 1637],
   ['arena_pagada', 'Ofrenda pagada (primera entrada)', 1758],
 ];
@@ -40,7 +40,7 @@ describe('partida completa con un bot', () => {
 
     expect(arenaStatus(s, data)).toBe('open');
     // Los hitos llegan en el orden de la escalera fija.
-    const orden = ['mochila', 'hacha_hierro', 'camino_z2', 'camino_z3', 'vendedor', 'camino_z4', 'camino_z5', 'escopeta', 'arena_pagable', 'arena_pagada'];
+    const orden = ['mochila', 'hacha_hierro', 'camino_z2', 'camino_z3', 'vendedor', 'camino_z4', 'escopeta', 'camino_z5', 'arena_pagable', 'arena_pagada'];
     const tiempos = orden.map(id => at(id));
     expect(tiempos.every(t => t !== undefined)).toBe(true);
     for (let i = 1; i < tiempos.length; i++) expect(tiempos[i]!, orden[i]).toBeGreaterThanOrEqual(tiempos[i - 1]!);

@@ -10,9 +10,11 @@ import { PAL, PAL2, PAL_ZONA } from './paleta';
 import { CABANA } from './arena/matrices_mundo_extra';
 import { PAL_ARENA } from './arena/paleta_arena';
 import {
-  ABETO, ARBOL_ANTIGUO, CAZADOR, CLIENTE_LENA, GLOBO_LENA, ICONOS_ESTADO, JABALI, LENADOR, LENERA, OSO, PUERTA_ARENA,
+  ABETO, CAZADOR, CLIENTE_LENA, GLOBO_LENA, ICONOS_ESTADO, JABALI, LENADOR, LENERA, OSO, PUERTA_ARENA,
   ROBLE_VIEJO, TOCON_VIEJO, VENDEDOR_TRABAJO,
 } from './matrices_v2';
+import { ARBOL_BLANCO, LAGRIMA, TOCON_BLANCO } from './matrices_v3';
+import { OFR_CARNE_OSO, OFR_LENA, OFR_MADERA } from './matrices_ofrenda';
 import { ellipse, fromRows, grid, outline, paintRows, px, rect, remap, toRows } from './pixel';
 
 export interface SpriteDef {
@@ -153,7 +155,7 @@ function vendedor(): string[][] {
 }
 
 // ---- Mostrador / puesto 48×40 ------------------------------------------------------------------
-function mostrador(): string[] {
+export function mostrador(): string[] {
   const g = grid(48, 40);
   for (let x = 0; x < 48; x++) {
     const franja = Math.floor(x / 4) % 2 === 0;
@@ -280,8 +282,9 @@ export function allSprites(): SpriteDef[] {
   entorno('valla', [VALLA], [0, 1]);
   entorno('roble_viejo', ROBLE_VIEJO, [0.5, 54 / 56]);
   entorno('abeto', ABETO, [0.5, 54 / 56]);
-  entorno('tocon_viejo', TOCON_VIEJO, [0.5, 13 / 14]);
-  entorno('arbol_antiguo', ARBOL_ANTIGUO, [0.5, 78 / 80]);
+  for (const z of ZONAS) add(`tocon_viejo_z${z}`, z === 5 ? TOCON_BLANCO : TOCON_VIEJO, PAL_ZONA[z], [0.5, 13 / 14]);
+  // Vuelta 3: el árbol antiguo es el árbol blanco (frame = variante 0 a 2) y en la zona 5 su tocón también (osos-v3 §10).
+  entorno('arbol_antiguo', ARBOL_BLANCO, [0.5, 78 / 80]);
   entorno('jabali', JABALI, [0.5, 13 / 14]);
   entorno('oso', OSO, [0.5, 25 / 26]);
   entorno('lenera', LENERA, [0.5, 15 / 16]);
@@ -315,9 +318,17 @@ export function allSprites(): SpriteDef[] {
   add('flecha', [FLECHA], PAL2, [0.5, 1]);
   add('hoja', [HOJA], PAL2, [0.5, 0.5]);
   add('tronco', [TRONCO], PAL2, [0.5, 0.5]);
+  add('ofr_lena', [OFR_LENA], PAL2, [0.5, 0.5]);
+  add('ofr_madera', [OFR_MADERA], PAL2, [0.5, 0.5]);
+  add('ofr_carne_oso', [OFR_CARNE_OSO], PAL2, [0.5, 0.5]);
   add('globo', [GLOBO], PAL2, [0.5, 1]);
   add('globo_lena', GLOBO_LENA, PAL2, [0.5, 1]);
   add('astilla', [ASTILLA], PAL2, [0.5, 0.5]);
+  // Nieve de la zona 5: la lágrima de savia (8 frames de 3×16, pivote arriba), los pinos nevados y las huellas.
+  add('lagrima', LAGRIMA, PAL2, [0, 0]);
+  add('pino_nevado', [ARBOL], PAL_ZONA[5], [0.5, 46 / 48]);
+  add('huella_jugador', [['q']], PAL2, [0.5, 0.5]);
+  add('huella_oso', [['qq', 'qq']], PAL2, [0.5, 0.5]);
   return out;
 }
 

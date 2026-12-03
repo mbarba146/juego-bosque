@@ -34,7 +34,7 @@ const pinos: DefAtaque = {
     for (const z of avisosDe(c, a.id)) {
       nuevaZona(c.zonas, c.jefe, { dueno: a.id, x: z.x, y: z.y, forma: z.forma, activaMs: a.activo_ms, dano: a.dano ?? 0, tipo: 'dano' });
       nuevaZona(c.zonas, c.jefe, {
-        dueno: a.id, x: z.x, y: z.y, forma: z.forma, activaMs: a.obstaculo_ms ?? 0, tipo: 'muro', solida: true, bloqueaPerdigones: true,
+        dueno: a.id, x: z.x, y: z.y, forma: z.forma, activaMs: a.obstaculo_ms ?? 0, tipo: 'muro', solida: false, bloqueaPerdigones: false,
       });
     }
   },
@@ -140,7 +140,8 @@ const jabali: DefAtaque = {
     fijarApunte(c);
     const j = c.jefe;
     const u = j.apunta;
-    const largo = num(a, 'largo_px');
+    // El rojo llega hasta donde llega el golpe: lo recorrido por el cuerpo (velocidad x activo_ms) más su propio largo.
+    const largo = Math.max(num(a, 'largo_px'), (num(a, 'velocidad_px_s') * a.activo_ms) / 1000 + LARGO_CUERPO);
     nuevaZona(c.zonas, j, {
       dueno: a.id, x: j.x, y: j.y, forma: { tipo: 'franja', ax: j.x, ay: j.y, bx: j.x + u.x * largo, by: j.y + u.y * largo, ancho: num(a, 'ancho_px') },
       activaMs: golpe === 0 ? a.telegraph_ms : (a.giro_aviso_ms ?? a.telegraph_ms), tipo: 'aviso',

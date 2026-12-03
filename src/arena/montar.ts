@@ -6,7 +6,10 @@ import type { ConfigCombate, EntradaCombate, EstadoCombate, EventoCombate, Mejor
 import { STEP } from '../game/rules';
 import { hitStopDe } from '../render/arena/efectos';
 import { ArenaScene } from '../render/arena/escena_arena';
-import type { UiCombate, VistaCombate } from '../ui/combate';
+import type { UiCombate } from '../ui/combate';
+import { vistaDe } from './vista_de';
+
+export { vistaDe };
 
 export interface OpcionesMontar {
   /** Juego Phaser ya existente: se le añade la escena. Si falta, se crea uno propio dentro de `padre`. */
@@ -40,24 +43,6 @@ export interface ArenaMontada {
 }
 
 const SIN_ENTRADA: EntradaCombate = { dx: 0, dy: 0, rodar: false, disparar: false, frasco: false };
-
-/** Vista de la interfaz a partir del estado (la interfaz no lee el juego). */
-export function vistaDe(c: EstadoCombate, cfg: ConfigCombate): VistaCombate {
-  const j = cfg.jugador, p = c.jugador, jf = cfg.jefe;
-  const rem = Math.max(0, (c.jefe.vida - jf.vida_fin_pelea) / jf.vida_por_raya);
-  const rayas = Math.ceil(rem - 1e-9);
-  return {
-    vida: p.vida, vidaMax: p.vidaMax,
-    stamina: (p.stamina / j.stamina_max) * j.stamina_segmentos, staminaMax: j.stamina_segmentos,
-    cartuchos: p.cartuchos, cartuchosMax: cfg.escopeta.capacidad, recargando: p.recargaMs > 0, frascos: p.frascos,
-    rayasJefe: rayas, rayasTotal: jf.rayas, restoRaya: rayas === 0 ? 0 : Math.min(1, rem - (rayas - 1)),
-    fase: jf.fases.find(f => f.id === c.jefe.fase)?.rotulo ?? '',
-    faltaStamina: {
-      rodar: Math.max(0, (j.rodada_costo - p.stamina) / j.rodada_costo),
-      disparar: Math.max(0, (cfg.escopeta.costo_stamina - p.stamina) / Math.max(1, cfg.escopeta.costo_stamina)),
-    },
-  };
-}
 
 /** Tamaño lógico del lienzo: cada píxel de arte ocupa un número entero de píxeles físicos (como el mundo). */
 function medidas(el: HTMLElement): { W: number; H: number; zoom: number } {

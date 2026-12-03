@@ -46,8 +46,3 @@ export function palZona(z: ZonaId): Record<string, string> {
 }
 
 export const PAL_Z6: Record<string, string> = palZona(6);
-
-/** Sustitución de los animales de nieve (arte-v2 §2.4): el contorno lavanda `z` los separa del suelo. */
-export const MAPA_NIEVE: Record<string, string> = {
-  c: 'q', m: 'j', r: 'x', t: 'x', p: 'q', s: 'j', e: 'j', d: 'q', w: 'x', u: 'q', k: 'z',
-};

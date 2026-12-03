@@ -56,7 +56,7 @@
       "x": 0,
       "y": 0,
       "radio_px": 10,
-      "solida": true,
+      "solida": false,
       "bloquea_perdigones": false
     },
     "mesa": {
@@ -64,28 +64,17 @@
       "y": -40,
       "ancho_px": 40,
       "alto_px": 20,
-      "solida": true,
-      "bloquea_perdigones": true
+      "solida": false,
+      "bloquea_perdigones": false
     },
-    "tocones": [
-      {
-        "x": -64,
-        "y": -60,
-        "radio_px": 6
-      },
-      {
-        "x": -64,
-        "y": -20,
-        "radio_px": 6
-      }
-    ],
+    "tocones": [],
     "entrada": {
       "x": 0,
       "y": 112
     },
     "jefe_inicio": {
-      "x": -64,
-      "y": -62
+      "x": 0,
+      "y": 0
     },
     "jugador_inicio": {
       "x": 0,
@@ -118,9 +107,15 @@
     },
     "combos": {
       "raices_a_abrazo_prob": 0.6,
-      "silla_a_abrazo_si_cerca_mesa_px": 30,
+      "silla_a_abrazo_si_cerca_cerco_px": 30,
+      "silla_fuerza": "raices",
       "fase2_prob_encadenar": 0.35,
       "fase2_max_cadena": 2
+    },
+    "rendicion": {
+      "lineas": 3,
+      "linea_cada_ms": 2000,
+      "vel_mult": 0.5
     },
     "viento": {
       "cada_ms": 8000,
@@ -132,18 +127,18 @@
     "fases": [
       {
         "id": 1,
-        "rotulo": "TU CASA",
+        "rotulo": "EL HOMBRE DE NEGRO",
         "hasta_vida": 200,
         "sprite_px": [
-          56,
-          64
+          20,
+          48
         ],
-        "hitbox_radio_px": 20,
-        "velocidad": 24,
+        "hitbox_radio_px": 12,
+        "velocidad": 0,
         "distancia_preferida_px": 50,
         "hueco_neutral_ms": 700,
         "combo_hueco_ms": 400,
-        "postura_max": 70,
+        "postura_max": 90,
         "transicion_ms": 3000,
         "ataques": [
           {
@@ -153,7 +148,7 @@
             "telegraph_ms": 1200,
             "activo_ms": 250,
             "recuperacion_ms": 1400,
-            "dano": 60,
+            "dano": 49,
             "area": {
               "forma": "semicirculo",
               "radio_px": 56,
@@ -198,7 +193,7 @@
               "ancho_px": 12,
               "detras_del_jugador_px": 24
             },
-            "muro_ms": 3000,
+            "muro_ms": 400,
             "esquiva_con": "rodar"
           },
           {
@@ -215,7 +210,7 @@
               "angulo_grados": 90
             },
             "empuje_px": 48,
-            "empuje_hacia": "mesa",
+            "empuje_hacia": "cerco",
             "esquiva_con": "rodar"
           }
         ],
@@ -223,13 +218,13 @@
       },
       {
         "id": 2,
-        "rotulo": "NOSOTROS",
+        "rotulo": "MEFISTÓFELES",
         "hasta_vida": 100,
         "sprite_px": [
           32,
-          56
+          64
         ],
-        "hitbox_radio_px": 12,
+        "hitbox_radio_px": 14,
         "velocidad": 70,
         "distancia_preferida_px": 70,
         "hueco_neutral_ms": 350,
@@ -251,7 +246,7 @@
               "radio_px": 10,
               "separacion_px": 22
             },
-            "obstaculo_ms": 5000,
+            "obstaculo_ms": 500,
             "esquiva_con": "caminar"
           },
           {
@@ -323,7 +318,7 @@
             "esquiva_con": "rodar"
           }
         ],
-        "mult_dano_recibido": 1
+        "mult_dano_recibido": 0.85
       },
       {
         "id": 3,
@@ -331,7 +326,7 @@
         "hasta_vida": 20,
         "sprite_px": [
           16,
-          20
+          24
         ],
         "hitbox_radio_px": 7,
         "velocidad": 85,

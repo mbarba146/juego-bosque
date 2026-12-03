@@ -108,12 +108,16 @@ test('la CSP bloquea de verdad eval y los scripts en línea (y el detector de vi
   expect((await violations()).every(v => v.directive.startsWith('script-src'))).toBe(true);
 });
 
-test('la ayuda de pruebas para vencer al jefe no está en el build publicado y sí en el de un solo archivo', () => {
-  const nombre = '__vencerJefe';
+test('las ayudas de pruebas (jefe, colocar, vida del oso, racha) no están en el build publicado y sí en el de un solo archivo', () => {
+  // La misma lista que vigila .github/workflows/pages.yml.
+  const nombres = ['__vencerJefe', '__colocar', '__vidaOso', '__racha'];
   const js = readdirSync('dist/assets').filter(f => f.endsWith('.js'));
   expect(js.length).toBeGreaterThan(0);
-  for (const f of js) expect(readFileSync(`dist/assets/${f}`, 'utf8'), f).not.toContain(nombre);
-  expect(readFileSync('dist-single/index.html', 'utf8')).toContain(nombre);
+  const unico = readFileSync('dist-single/index.html', 'utf8');
+  for (const nombre of nombres) {
+    for (const f of js) expect(readFileSync(`dist/assets/${f}`, 'utf8'), `${nombre} en ${f}`).not.toContain(nombre);
+    expect(unico, `${nombre} en dist-single`).toContain(nombre);
+  }
 });
 
 test('con la CSP se entra a la arena, se pelea y se sale sin violaciones', async ({ page }) => {
@@ -124,7 +128,7 @@ test('con la CSP se entra a la arena, se pelea y se sale sin violaciones', async
   await page.keyboard.down('ArrowUp');
   await expect.poll(() => page.evaluate(() => window.game!.scene), { timeout: 15000 }).toBe('arena');
   await page.keyboard.up('ArrowUp');
-  await expect(page.locator('.cb-ui')).toBeVisible();
+  await expect(page.locator('.cb-ui:not(.mt-ui)')).toBeVisible();
   await page.keyboard.down('Space'); // dispara un rato con el teclado
   await page.waitForTimeout(1500);
   await page.keyboard.up('Space');

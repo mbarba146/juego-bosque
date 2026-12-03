@@ -57,7 +57,7 @@ describe('palabras prohibidas', () => {
 });
 
 describe('reacciones por cartas leídas', () => {
-  const casos: [string, number][] = [['poste', 6], ['conejo_madera', 5], ['conejo_madera', 11], ['liston', 11], ['encino', 12]];
+  const casos: [string, number][] = [['poste', 4], ['conejo_madera', 5], ['conejo_madera', 11], ['liston', 9], ['encino', 12], ['carbonera', 6]];
   it('cada objeto cambia exactamente al leer su carta', () => {
     for (const [id, carta] of casos) {
       const disparadoras = t.objetos[id].etapas.map(e => e.carta);
@@ -71,8 +71,8 @@ describe('reacciones por cartas leídas', () => {
   });
   it('las cartas no leídas no cambian nada', () => {
     expect(textoObjeto('poste', [])).toBe(t.objetos.poste.etapas[0].texto);
-    expect(textoObjeto('poste', [1, 2, 3, 4, 5])).toBe(t.objetos.poste.etapas[0].texto);
-    expect(textoObjeto('poste', [6])).toBe(t.objetos.poste.etapas[1].texto);
+    expect(textoObjeto('poste', [1, 2, 3, 5, 6])).toBe(t.objetos.poste.etapas[0].texto);
+    expect(textoObjeto('poste', [4])).toBe(t.objetos.poste.etapas[1].texto);
   });
   it('el conejo pasa por tres etapas', () => {
     const e = t.objetos.conejo_madera.etapas;

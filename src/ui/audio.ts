@@ -2,6 +2,10 @@
 // (un pointerdown táctil no cuenta como gesto: se desbloquea en pointerup, current-best-practices.md).
 import type { GameEvent } from '../game/tipos';
 import { audioContext } from '../hook';
+import { gananciaDeEvento, type ConfigDistancia, type Punto } from './audio_distancia';
+
+/** Lo que hace falta para atenuar por distancia: los números de config.json y dónde está el mostrador. */
+export interface OpcionesDistancia { cfg: ConfigDistancia; mostrador: Punto }
 
 export class Sonido {
   private ac: AudioContext | null = null;
@@ -9,7 +13,9 @@ export class Sonido {
   private lastHit = 0;
   private hits = 0;
   muted = false;
-  constructor(private readonly volume: number) {}
+  /** Volumen del evento que suena ahora (0 a 1), por la distancia. */
+  private escala = 1;
+  constructor(private readonly volume: number, private readonly distancia?: OpcionesDistancia) {}
 
   /** Crea o reanuda el contexto: llamar desde un gesto del usuario. */
   start(): void {
@@ -36,6 +42,8 @@ export class Sonido {
 
   private tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.25, delay = 0, slideTo?: number): void {
     if (!this.ac || !this.out || this.muted) return;
+    vol *= this.escala;
+    if (vol <= 0) return;
     const t = this.ac.currentTime + delay;
     const o = this.ac.createOscillator();
     const g = this.ac.createGain();
@@ -49,9 +57,12 @@ export class Sonido {
     o.stop(t + dur + 0.02);
   }
 
-  /** Suena lo que pasó en el paso del juego. */
-  events(events: GameEvent[]): void {
+  /** Suena lo que pasó en el paso del juego. Con `oyente` (la posición del jugador) cada evento baja con la distancia. */
+  events(events: GameEvent[], oyente?: Punto): void {
     for (const e of events) {
+      this.escala = oyente && this.distancia ? gananciaDeEvento(e, oyente, this.distancia.mostrador, this.distancia.cfg) : 1;
+      // Con volumen casi nulo no se crea ningún oscilador (y un golpe lejano no gasta el turno de los golpes cercanos).
+      if (this.escala < (this.distancia?.cfg.corte ?? 0)) continue;
       switch (e.t) {
         case 'hit': {
           const now = performance.now();
@@ -83,5 +94,6 @@ export class Sonido {
         default: break;
       }
     }
+    this.escala = 1;
   }
 }
