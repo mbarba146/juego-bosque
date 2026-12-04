@@ -1,5 +1,6 @@
 // Avisos de la arena en Phaser: zona rayada que se llena en el suelo, charco de la manta y hielo que deja el vaso o los
-// pinos. Una imagen por zona, reutilizadas entre cuadros; las texturas se guardan en una caché con tope.
+// pinos. Una imagen por zona, reutilizadas entre cuadros; las texturas se guardan en una caché con tope que borra la
+// menos usada (LRU): cada imagen visible pide su textura en cada cuadro, así que nunca se borra una que está en pantalla.
 import * as Phaser from 'phaser';
 import type { ConfigCombate, EstadoCombate, Zona } from '../../game/combate/tipos';
 import {
@@ -26,7 +27,12 @@ export class AvisosArena {
     const extra: ExtraAviso = { rayaPx: 2, recorte: { x, y, radio }, estilo };
     const key = `aviso:${claveAviso(f, escalon, extra)}:${paleta === PALETA_NIEVE_AVISO ? 'n' : 'm'}`;
     const c = cajaDe(f);
-    if (!this.scene.textures.exists(key)) {
+    if (this.scene.textures.exists(key)) {
+      // Usada en este cuadro: pasa al final. Si se borrara por ser la más vieja (el charco de la manta se reutiliza toda
+      // la pelea), Phaser lanzaría al dibujar la imagen que la sigue usando y el bucle de cuadros moriría (bug-arena).
+      const usada = this.cache.indexOf(key);
+      if (usada >= 0) this.cache.push(...this.cache.splice(usada, 1));
+    } else {
       const r = rasterAviso(f, escalon, 2, paleta, extra);
       const tex = this.scene.textures.createCanvas(key, r.w, r.h);
       if (tex) {
