@@ -1,5 +1,5 @@
 // Correcciones de presentación de la lectura final (build de un solo archivo): letra por voz, firmas, hojas de la pausa,
-// puerta con la partida terminada, línea al comprar la cabaña y la victoria que se disuelve antes de abrir la carta.
+// puerta con la partida terminada, línea al comprar la cabaña y la victoria que se apaga antes de la película.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { deserialize } from '../../src/game/guardado';
@@ -26,16 +26,6 @@ async function leerCarta(page: Page, id: number): Promise<void> {
   await veil.click();
   await expect(veil).toHaveAttribute('data-complete', 'true');
 }
-
-test('la última línea del final y los créditos usan cada uno su letra', async ({ page }) => {
-  await open(page, 'manual=1&seed=7');
-  const f = await page.evaluate(() => {
-    const g = (s: string) => getComputedStyle(document.querySelector(s) as HTMLElement);
-    return { l: g('.final-linea').fontFamily + '|' + g('.final-linea').fontStyle, c: g('.final-credito').fontFamily + '|' + g('.final-credito').fontStyle };
-  });
-  expect(f.l).toMatch(/Georgia.*\|italic/);
-  expect(f.c).toMatch(/system-ui.*\|normal/);
-});
 
 for (const id of [1, 3, 7, 9, 10, 11, 13, 14, 15]) {
   test(`carta ${id}: hojas de la pausa y firma @cartas`, async ({ page }) => {
@@ -133,20 +123,21 @@ test('al comprar la cabaña sale su línea', async ({ page }) => {
   await page.screenshot({ path: `${CAPTURAS}/fn-cabana-comprada.png` });
 });
 
-test('al vencer la arena sigue montada mientras se disuelve, ya guardada, y luego se abre la carta una sola vez', async ({ page }) => {
+test('al vencer la arena sigue montada mientras se apaga el HUD, ya guardada, y luego entra la película sin abrir carta', async ({ page }) => {
   await abrir(page, conEntradaPagada());
   await entrar(page);
   await page.evaluate(() => window.game!.__vencerJefe!());
   await page.waitForTimeout(350);
   await expect(page.locator('#app.en-arena')).toHaveCount(1);
+  await expect(page.locator('#app.pelicula-sale')).toHaveCount(1);
   await expect(page.locator('.card-veil')).toBeHidden();
   const guardado = await page.evaluate(() => localStorage.getItem('bosque.save.v2'));
   const st = deserialize(guardado!, datos)!;
-  expect(st.arena.won).toBe(true);
-  expect(st.cards.found.length).toBe(15);
+  expect(st.arena).toMatchObject({ won: true, terminado: false });
+  expect(st.cards.found).not.toContain(15); // la 15 llega al diario al terminar la película
   await page.screenshot({ path: `${CAPTURAS}/fn-victoria-350ms.png` });
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: `${CAPTURAS}/fn-victoria-850ms.png` });
-  await expect(page.locator('.card-veil')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.game!.cinematica?.fase), { timeout: 15000 }).toBe('pelicula');
+  await page.screenshot({ path: `${CAPTURAS}/fn-victoria-pelicula.png` });
+  await expect(page.locator('.card-veil')).toBeHidden();
   await expect(page.locator('#app.en-arena')).toHaveCount(0);
 });

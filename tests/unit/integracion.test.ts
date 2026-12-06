@@ -1,9 +1,10 @@
 // Integración de la arena con la partida: guardado, mejoras por caídas, carta final y reaparición.
 import { describe, expect, it } from 'vitest';
 import {
-  arenaStatus, cruzaPortal, enterArena, fallInArena, iniciarFinal, mejorasCombate, semillaArena, winArena,
+  arenaStatus, cruzaPortal, enterArena, fallInArena, mejorasCombate, semillaArena, winArena,
 } from '../../src/game/arena';
-import { closeCard, entregarCartaFinal, idCartaFinal, registerAction } from '../../src/game/cartas';
+import { idCartaFinal, registerAction } from '../../src/game/cartas';
+import { iniciarFinal, terminarFinal } from '../../src/game/final';
 import { newState } from '../../src/game/estado';
 import { deserialize, serialize } from '../../src/game/guardado';
 import { isAvailable } from '../../src/game/mejoras';
@@ -161,7 +162,7 @@ describe('entrar, caer, vencer y la carta del final', () => {
     expect(s.arena.cabinAt).toBe(3);
   });
 
-  it('la carta del final nunca sale del sorteo y sí se entrega al vencer', () => {
+  it('la carta del final nunca sale del sorteo: queda en el diario, sin abrirse, al terminar la película', () => {
     expect(idCartaFinal(data)).toBe(15);
     const s = conEntradaPagada();
     s.arena.paid = false;
@@ -174,19 +175,19 @@ describe('entrar, caer, vencer y la carta del final', () => {
     enterArena(s, data);
     winArena(s, data);
     expect(s.arena.won).toBe(true);
-    expect(entregarCartaFinal(s, data)).toBe(true);
-    expect(s.cards.open).toBe(15);
-    expect(s.cards.found).toContain(15);
-    expect(s.mode).toBe('card');
-    expect(entregarCartaFinal(s, data)).toBe(false); // no se entrega dos veces
-    expect(deserialize(serialize(s), data)).not.toBeNull(); // se puede guardar con la carta abierta
-    closeCard(s, data);
     iniciarFinal(s);
     expect(s.mode).toBe('final');
+    expect(s.cards.open).toBeNull(); // al vencer no se abre ninguna carta
+    expect(s.cards.found).not.toContain(15);
     expect(s.arena).toMatchObject({ won: true, inside: false });
     expect(s.events.some(e => e.t === 'final_inicio')).toBe(true);
     expect(arenaStatus(s, data)).toBe('won');
     step(s, { dx: 0, dy: 0 }, data);
-    expect(s.mode).toBe('final'); // un paso de reloj con la escena en marcha no la saca del modo final
+    expect(s.mode).toBe('final'); // un paso de reloj con la película en marcha no la saca del modo final
+    expect(deserialize(serialize(s), data)).not.toBeNull(); // se puede guardar a media película
+    expect(terminarFinal(s, data)).toBe(true);
+    expect(s.cards.found).toContain(15);
+    expect(s.cards.open).toBeNull();
+    expect(s.events.some(e => e.t === 'card_open')).toBe(false);
   });
 });

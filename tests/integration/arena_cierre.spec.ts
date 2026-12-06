@@ -1,8 +1,9 @@
-// Cómo termina la pelea: la caída cuenta al perder (decisión 27), la carta del jefe se abre una sola vez
-// y recargar a media escena final la repite desde el principio.
+// Cómo termina la pelea: la caída cuenta al perder (decisión 27); al vencer no se abre ninguna carta (la 15 queda en el
+// diario al terminar la película) y la victoria ya está guardada mientras se apaga el HUD.
 import { expect, test } from '@playwright/test';
 import { IPHONE_11, build, snap } from './ayuda';
-import { abrir, arena, entrar, llevarHastaCaida, vencer } from './camino_arena';
+import { QUERY, abrir, arena, entrar, llevarHastaCaida, vencer } from './camino_arena';
+import { info, saltar } from './pelicula_ayuda';
 
 test.use(IPHONE_11);
 test.setTimeout(240_000);
@@ -24,7 +25,7 @@ test('la caída cuenta en cuanto se pierde, aunque se cierre la app en la pantal
   expect(errores, errores.join('\n')).toEqual([]);
 });
 
-test('la carta del jefe se abre una sola vez al vencer @arena', async ({ page }) => {
+test('al vencer no se abre ninguna carta: la 15 queda en el diario al terminar la película @arena', async ({ page }) => {
   const errores = await abrir(page);
   await entrar(page);
   await page.evaluate(() => {
@@ -34,29 +35,27 @@ test('la carta del jefe se abre una sola vez al vencer @arena', async ({ page })
       .observe(document.querySelector('.card-veil')!, { attributes: true });
   });
   await vencer(page);
-  await expect(page.locator('.card-veil')).toBeVisible();
+  await saltar(page);
+  await page.evaluate(() => window.game!.step(2, true));
   await page.waitForTimeout(600);
-  expect(await page.evaluate(() => (window as unknown as { aperturas: string[] }).aperturas)).toEqual(['15']);
+  expect(await page.evaluate(() => (window as unknown as { aperturas: string[] }).aperturas)).toEqual([]);
+  await expect(page.locator('.card-veil')).toBeHidden();
+  expect((await snap(page)).cards.found).toContain(15);
   expect(errores, errores.join('\n')).toEqual([]);
 });
 
-test('recargar a media escena final la repite desde el principio @arena', async ({ page }) => {
+test('cerrar la app justo al vencer (con el HUD apagándose) ya guarda la victoria: al volver entra la película desde el principio @arena', async ({ page }) => {
   const errores = await abrir(page);
   await entrar(page);
-  await vencer(page);
-  const veil = page.locator('.card-veil');
-  await page.waitForTimeout(500);
-  await veil.click();
-  await page.waitForTimeout(500);
-  await veil.click();
-  await expect(veil).toBeHidden();
-  expect(await page.evaluate(() => window.game!.scene)).toBe('final');
-  await page.evaluate(() => window.game!.step(120, true)); // un rato dentro de la escena, sin terminarla
-  expect(await page.evaluate(() => window.game!.scene)).toBe('final');
-  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
-  await page.goto(build('manual=1&seed=7&persist=1&scene=play'));
+  await page.evaluate(() => window.game!.__vencerJefe!());
+  expect((await info(page)).fase).toBe('sale');
+  const g = await page.evaluate(() => JSON.parse(localStorage.getItem('bosque.save.v2')!).state as { mode: string; arena: { won: boolean; terminado: boolean } });
+  expect(g.mode).toBe('play');
+  expect(g.arena).toMatchObject({ won: true, terminado: false });
+  await page.goto(build(QUERY.slice(1)));
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await expect.poll(async () => (await info(page)).fase, { timeout: 15000 }).toBe('pelicula');
+  expect((await info(page)).t).toBeLessThan(3000);
   expect(await page.evaluate(() => window.game!.scene)).toBe('final');
-  expect(await page.evaluate(() => (window.game!.state as { final: { paso: number } | null }).final?.paso)).toBe(0);
   expect(errores, errores.join('\n')).toEqual([]);
 });

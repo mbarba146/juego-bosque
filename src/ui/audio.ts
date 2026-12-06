@@ -15,6 +15,7 @@ export class Sonido {
   muted = false;
   /** Volumen del evento que suena ahora (0 a 1), por la distancia. */
   private escala = 1;
+  private readonly oyentes = new Set<(muted: boolean) => void>();
   constructor(private readonly volume: number, private readonly distancia?: OpcionesDistancia) {}
 
   /** Crea o reanuda el contexto: llamar desde un gesto del usuario. */
@@ -38,6 +39,18 @@ export class Sonido {
   setMuted(m: boolean): void {
     this.muted = m;
     if (this.out) this.out.gain.value = m ? 0 : this.volume;
+    for (const fn of this.oyentes) fn(m);
+  }
+
+  /** Contexto y ganancia de salida para otro sintetizador (la película final): null sin audio o en silencio. */
+  salida(): { ac: AudioContext; out: GainNode } | null {
+    return this.ac && this.out && !this.muted ? { ac: this.ac, out: this.out } : null;
+  }
+
+  /** Avisa de cada cambio de silencio; devuelve cómo dejar de avisar. */
+  alSilenciar(fn: (muted: boolean) => void): () => void {
+    this.oyentes.add(fn);
+    return () => { this.oyentes.delete(fn); };
   }
 
   private tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.25, delay = 0, slideTo?: number): void {

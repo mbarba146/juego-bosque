@@ -45,3 +45,6 @@ desktop.ini
 .vscode/
 .idea/
 *.log
+
+# Build de la cinemática (HTML de revisión)
+/dist-cinematica/

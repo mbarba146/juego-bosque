@@ -2,8 +2,8 @@
 // one-shot's scripted runs carry over when it grows into this layout. A canvas
 // shows nothing to page snapshots, so Playwright drives the game through here.
 //
-//   window.game         scene, state, press(code), hold(code, on), joystick(dx, dy), step(n, draw); with the
-//                       core loop marked (loop()), events too
+//   window.game         scene, state, press(code), hold(code, on), joystick(dx, dy), step(n, draw), cinematica; with
+//                       the core loop marked (loop()), events too
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
 //   ?manual=1           the loop does not run; only step() moves the game
@@ -30,8 +30,17 @@ export interface GameHook {
   readonly events?: unknown[];
   /** El estado del combate dentro de la arena (null fuera de ella). Con la arena activa, step(n) avanza n pasos de combate. */
   readonly combate?: unknown;
+  /**
+   * La película final (también en dist/): si está en pantalla, su fase ('sale' mientras se apaga el HUD, 'blanco',
+   * 'pelicula'), su instante y su duración en ms, y si el juego de Phaser está en pausa y con el bucle dormido.
+   */
+  readonly cinematica?: {
+    activa: boolean; fase: string | null; t: number; duracion: number; phaserPausado: boolean; phaserDormido: boolean;
+  };
   /** Solo en desarrollo y en el build de un solo archivo: gana la pelea de inmediato. Nunca existe en dist/. */
   __vencerJefe?(): void;
+  /** Solo en desarrollo y en el build de un solo archivo: velocidad e instante (ms) de la película y las marcas que sonaron. */
+  __pelicula?: { velocidad(v: number): void; ir(ms: number): void; oidas(): string[] };
   /** Solo en desarrollo y en el build de un solo archivo: coloca al jugador en (x, y) del mundo (sirve para entrar al monte). */
   __colocar?(x: number, y: number): void;
   /** Solo en desarrollo y en el build de un solo archivo: fija la vida de un oso (por su id). */

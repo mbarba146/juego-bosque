@@ -5,7 +5,7 @@
 //   3. y además: la puerta que abre ya se puede pagar salvo por la carta (cae en la siguiente acción, la historia no atasca),
 //      o se cumple su disparador (o su respaldo de monedas) y las monedas ganadas en la zona superan su umbral (±15 % fijo
 //      por partida). Entonces cae con chance_when_eligible por acción y seguro en la pity_actions-ésima.
-// La carta 15 no cae nunca por este sorteo: la entrega el jefe (constructor 2).
+// La carta 15 no cae nunca por este sorteo: queda en el diario al terminar la película final (guardarCartaFinal).
 import { dist, readCards } from './estado';
 import { baseCost, isBought, progressOf, requiresMet } from './mejoras';
 import { rand } from './rules';
@@ -128,18 +128,13 @@ export function closeCard(state: State, data: GameData): void {
 }
 
 /**
- * Entrega la carta del final (fuera del sorteo): la que da el jefe al vencer. Se abre con la interfaz de cartas de siempre.
- * Devuelve false si no existe en los datos o ya se tiene.
+ * La carta del final (fuera del sorteo, la del jefe) queda en el diario ya recogida: no se abre, no se lee a pantalla ni
+ * interrumpe (decisión de diseño de V17). Devuelve false si no existe en los datos o ya se tiene.
  */
-export function entregarCartaFinal(state: State, data: GameData): boolean {
-  const id = data.balance.card_drops.cards.find(d => d.trigger === 'boss_defeated')?.id;
-  if (id === undefined || !data.cartas.some(k => k.id === id) || state.cards.found.includes(id)) return false;
+export function guardarCartaFinal(state: State, data: GameData): boolean {
+  const id = idCartaFinal(data);
+  if (id === null || !data.cartas.some(k => k.id === id) || state.cards.found.includes(id)) return false;
   state.cards.found.push(id);
-  state.cards.loot = null;
-  state.cards.sinceDropT = 0;
-  state.cards.open = id;
-  state.mode = 'card';
-  state.events.push({ t: 'card_open', id });
   return true;
 }
 

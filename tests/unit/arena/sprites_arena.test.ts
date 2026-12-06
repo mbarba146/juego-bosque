@@ -87,12 +87,12 @@ describe('spritesArena: tamaños de las láminas', () => {
   });
 
   it('arena y mundo extra: la arena vacía no trae mesa, tocones ni lumbre con volumen', () => {
-    expect(tam('arena_carta_suelo')).toEqual([8, 8, 1]);
     expect(tam('arena_pino_nieve')).toEqual([20, 28, 1]);
     expect(tam('env_cabana')).toEqual([48, 44, 1]);
     expect(tam('env_cerca_tramos')).toEqual([16, 16, 4]);
     expect(tam('env_cerca_porton')).toEqual([32, 24, 4]);
-    for (const k of ['arena_mesa', 'arena_tocon', 'arena_lumbre', 'arena_arbol_pelado', 'arena_nieve']) {
+    // La carta sobre la nieve se quitó en V17: el jefe ya no la suelta (la carta 15 va directa al diario).
+    for (const k of ['arena_carta_suelo', 'arena_mesa', 'arena_tocon', 'arena_lumbre', 'arena_arbol_pelado', 'arena_nieve']) {
       expect(sprites.some(x => x.key === k), k).toBe(false);
     }
   });

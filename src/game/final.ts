@@ -1,39 +1,51 @@
-// Escena final: el reloj de los pasos y lo que el mundo deja de hacer. Lógica pura (sin Phaser ni DOM).
-// Los pasos, sus duraciones y sus banderas salen de data/textos.json (final.pasos) vía pasosFinal().
-// Punto de entrada: iniciarFinal() de arena.ts (al cerrar la carta que entrega el jefe); aquí corre el reloj.
-import { pasosFinal, type PasoFinal } from './narrativa/final';
+// Escena final: un solo paso, la cinemática. Su duración la da la película (src/cinematica), no un reloj del juego: aquí
+// solo se sabe si está en curso, cómo empieza y qué deja al terminar (o al saltarla). Lógica pura (sin Phaser ni DOM).
+//
+//   iniciarFinal       al caer el jefe (src/arena/bucle.ts) y al recargar a media película (reanudarAlCargar)
+//   terminarFinal      al acabar o saltar la película (src/arena/cinematica.ts): el mundo queda terminado
+import { guardarCartaFinal, idCartaFinal } from './cartas';
+import { BANDERAS_TERMINADO, PASO_FINAL, type BanderasFinal, type PasoFinal } from './narrativa/final';
 import type { GameData, State } from './tipos';
 
-/** Paso, después del último, en el que se ven los créditos. */
-export function pasoCreditos(): number {
-  return pasosFinal().length;
+/** Banderas del mundo: todas con la partida terminada; ninguna antes (la película tapa el mundo mientras dura). */
+export function banderasFinal(state: State): BanderasFinal | null {
+  return state.arena.terminado ? { ...BANDERAS_TERMINADO } : null;
 }
 
-/** Banderas del mundo ahora mismo: las del paso en curso, o todas encendidas si la partida ya terminó. */
-export function banderasFinal(state: State): Omit<PasoFinal, 'id' | 'ms'> | null {
-  if (state.arena.terminado) return { sinSaludo: true, nieve: true, sinRebrote: true, sinNiebla: true };
-  if (!state.final) return null;
-  const p = pasosFinal()[state.final.paso];
-  return p ?? { sinSaludo: true, nieve: true, sinRebrote: true, sinNiebla: true };
+/** El paso en curso ('cinematica') o null si no hay escena. */
+export function pasoActual(state: State): PasoFinal | null {
+  return state.mode === 'final' && state.final ? state.final.paso : null;
 }
 
-/** Id del paso en curso ('creditos' después del último); null si no hay escena. */
-export function pasoActual(state: State): string | null {
-  if (!state.final) return null;
-  return pasosFinal()[state.final.paso]?.id ?? 'creditos';
+/**
+ * PUNTO DE ENTRADA DE LA ESCENA FINAL. Idempotente: no repite la escena ni el evento, y con la partida terminada solo
+ * devuelve al juego. La película la abre src/arena/cinematica.ts al ver el modo 'final'.
+ */
+export function iniciarFinal(state: State): void {
+  state.arena.inside = false;
+  state.arena.won = true;
+  if (state.arena.terminado) { state.mode = 'play'; return; }
+  if (state.final) return;
+  state.mode = 'final';
+  state.player.moving = false;
+  state.final = { paso: PASO_FINAL };
+  state.events.push({ t: 'final_inicio' });
 }
 
-/** Índice de un paso por su id (-1 si no existe). */
-export function indicePaso(id: string): number {
-  return pasosFinal().findIndex(p => p.id === id);
-}
-
-/** Progreso 0 a 1 dentro del paso en curso (0 si no hay escena o el paso lo dicta el jugador). */
-export function progresoPaso(state: State): number {
-  if (!state.final) return 0;
-  const p = pasosFinal()[state.final.paso];
-  const ms = p ? p.ms : 0;
-  return ms > 0 ? Math.min(1, state.final.ms / ms) : 0;
+/**
+ * Al cargar: una partida ganada y sin terminar (se cerró a media película, o un guardado de antes de la película) la
+ * empieza otra vez desde el principio. Un guardado viejo con la carta del jefe abierta en pantalla la cierra: esa carta
+ * ya no se lee, queda en el diario. Devuelve si relanzó la escena.
+ */
+export function reanudarAlCargar(state: State, data: GameData): boolean {
+  if (!state.arena.won || state.arena.terminado) return false;
+  if (state.mode === 'card' && state.cards.open !== null && state.cards.open === idCartaFinal(data)) {
+    state.cards.open = null;
+    state.mode = 'play';
+  }
+  if (state.mode !== 'play') return false;
+  iniciarFinal(state);
+  return true;
 }
 
 /** Al despertar de la escena el jugador está junto a la lumbre del puesto (la salida de la base). */
@@ -44,42 +56,17 @@ function alDespertar(state: State, data: GameData): void {
   state.player.moving = false;
 }
 
-/** Cierra la escena: la partida queda marcada como terminada y el jugador vuelve al mundo en su estado final. */
-function terminar(state: State, data: GameData): void {
+/**
+ * Fin de la película (acabó o se saltó): la partida queda terminada, el jugador junto a la lumbre, sin clientes, y la
+ * carta del jefe en el diario sin abrirse. Se vuelve directo al juego. Devuelve false si no había escena en curso.
+ */
+export function terminarFinal(state: State, data: GameData): boolean {
+  if (state.mode !== 'final' || !state.final) return false;
   state.final = null;
   state.arena.terminado = true;
   state.mode = 'play';
   alDespertar(state, data);
   state.customers = [];
-  state.events.push({ t: 'final_fin' });
+  guardarCartaFinal(state, data);
+  return true;
 }
-
-/** Un paso de reloj de la escena (mode 'final'). Los pasos de ms 0 solo los cruza empezarFinal. */
-export function avanzarFinal(state: State, data: GameData, dt: number): void {
-  const f = state.final;
-  if (!f || state.mode !== 'final') return;
-  const pasos = pasosFinal();
-  const fin = pasos.length;
-  const L = data.layout.ui.final;
-  f.ms += dt * 1000;
-  const dur = f.paso >= fin ? L.creditos_s * 1000 : pasos[f.paso].ms;
-  const id = pasoActual(state);
-  if (f.paso === 0 && dur === 0) { f.paso = Math.max(1, indicePaso('blanco')); f.ms = 0; state.events.push({ t: 'final_paso', id: pasoActual(state) ?? 'blanco' }); return; }
-  if (id === 'sur') {
-    // El jugador camina por el camino: la cámara lo sigue y el grupo va a su lado (se dibuja en src/render/final.ts).
-    const y0 = data.layout.player.start[1];
-    state.player.x = data.layout.path.x;
-    state.player.y = y0 + L.camina_px * Math.min(1, f.ms / dur);
-    state.player.moving = true;
-    state.player.face = 1;
-  }
-  if (f.ms < dur) return;
-  f.ms -= dur;
-  if (f.paso >= fin) { terminar(state, data); return; }
-  f.paso++;
-  state.player.moving = false;
-  if (f.paso >= fin) { state.events.push({ t: 'final_paso', id: 'creditos' }); return; }
-  if (pasos[f.paso].id === 'despertar_silencio') alDespertar(state, data);
-  state.events.push({ t: 'final_paso', id: pasos[f.paso].id });
-}
-

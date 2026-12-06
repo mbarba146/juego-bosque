@@ -6,9 +6,9 @@
 //   resume  -> solo la cuenta de reanudar (resumeT); al llegar a 0 pasa a play
 //   zone    -> solo la celebración de una zona nueva
 //   caido   -> solo la pantalla de caída por oso (avanzarCaida)
+//   final   -> nada: la película corre fuera de la lógica y la cierra terminarFinal (src/game/final.ts)
 //   card, diary, pause, arena -> nada (la arena la mueve el constructor 2 con su propio paso de combate)
 import { updateArenaEntry } from './arena';
-import { avanzarFinal } from './final';
 import { avanzarCaida } from './osos/caida';
 import { enMonte, fueraDelMonte, pasoMonte, puedeTalar } from './osos/monte';
 import { pickupCard, registerAction } from './cartas';
@@ -149,7 +149,6 @@ export function step(state: State, input: Input, data: GameData, dt: number = ST
     if (state.resumeT <= 0) { state.resumeT = 0; state.mode = 'play'; }
     return;
   }
-  if (state.mode === 'final') { avanzarFinal(state, data, dt); return; }
   if (state.mode === 'zone') { updateCelebration(state, data, dt); return; }
   if (state.mode === 'caido') { avanzarCaida(state, data, dt, !!(input.rodar || input.disparar || input.frasco)); return; }
   if (state.mode !== 'play') return;

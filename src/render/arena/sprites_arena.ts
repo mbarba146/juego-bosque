@@ -100,8 +100,6 @@ export function spritesArena(): SpriteDef[] {
   add('env_cerca_porton', CERCA_PORTON, [0.5, 23 / 24]);
 
   // Arena (el suelo y los árboles se hornean aparte, de las matrices de design/v3b/arte)
-  const carta = ARTE['arena.carta_suelo'];
-  unico('arena_carta_suelo', carta.filas, origen([carta.filas], carta.px, carta.py));
   unico('arena_pino_nieve', PINO_NIEVE, [0.5, 1]);
   add('arena_monticulo', MONTICULO, [0.5, 1]);
 

@@ -28,10 +28,7 @@
     "lineas": [
       { "momento": "entrada", "texto": "Buen hombre. No la estás pasando bien.", "letra": "perfecta" },
       { "momento": "fase2", "texto": "Pongámoslo en términos claros.", "letra": "perfecta_se_tuerce" },
-      { "momento": "fase3", "texto": "No te vayas.", "letra": "temblorosa" },
-      { "momento": "rendicion1", "texto": "Esa noche yo también me moría.", "letra": "normal" },
-      { "momento": "rendicion2", "texto": "Tus recuerdos felices eran mi cena.", "letra": "normal" },
-      { "momento": "rendicion3", "texto": "Nunca estuviste encerrado. El que no podía irse era yo.", "letra": "normal" }
+      { "momento": "fase3", "texto": "No te vayas.", "letra": "temblorosa" }
     ]
   },
   "clientes": {
@@ -122,26 +119,6 @@
     "carta": 8,
     "antes": "Lo que usted diga.",
     "despues": "Yo también firmé."
-  },
-  "final": {
-    "ultima_linea": "Siempre pudiste irte.",
-    "burbujas": [
-      { "texto": "Papá.", "intencion": "por fin se lo dice en voz alta" },
-      { "texto": "Sí las leíste.", "intencion": "las cartas sirvieron" },
-      { "texto": "Vámonos a casa.", "intencion": "vámonos a casa" }
-    ],
-    "pasos": [
-      { "id": "carta", "ms": 0 },
-      { "id": "blanco", "ms": 3200 },
-      { "id": "despertar_silencio", "ms": 3000 },
-      { "id": "nieva", "ms": 4000 },
-      { "id": "nada_rebrota", "ms": 3000 },
-      { "id": "sin_niebla", "ms": 3000 },
-      { "id": "lucia", "ms": 4000 },
-      { "id": "burbujas", "ms": 6000 },
-      { "id": "sur", "ms": 6000 },
-      { "id": "ultima_linea", "ms": 4000 }
-    ]
   },
   "mundo": {
     "escopeta": { "circulo": "Recuperar" }

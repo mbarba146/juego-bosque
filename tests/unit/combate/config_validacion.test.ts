@@ -148,9 +148,8 @@ describe('historial y mejoras', () => {
     expect(() => cargarConfig(roto((d) => { d.arena.tocones = []; }))).not.toThrow();
     expect(() => cargarConfig(roto((d) => { delete d.arena.tocones; }))).toThrow(/tocones/);
     expect(() => cargarConfig(roto((d) => { delete d.jefe.rendicion; }))).toThrow(/rendicion/);
-    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.lineas = 0; }))).toThrow(/lineas/);
-    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.lineas = 2.5; }))).toThrow(/lineas/);
-    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.linea_cada_ms = 0; }))).toThrow(/linea_cada_ms/);
+    expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.espera_ms = 0; }))).toThrow(/espera_ms/);
+    expect(() => cargarConfig(roto((d) => { delete d.jefe.rendicion.espera_ms; }))).toThrow(/espera_ms/);
     expect(() => cargarConfig(roto((d) => { d.jefe.rendicion.vel_mult = -1; }))).toThrow(/vel_mult/);
   });
 

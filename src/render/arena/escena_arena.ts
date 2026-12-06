@@ -7,7 +7,6 @@ import { AvisosArena } from './avisos_arena';
 import { EfectosArena, ORIGENES, registrarTexturas } from './efectos';
 import { construirArboles } from './arboles_arena';
 import { ClimaArena } from './clima_arena';
-import { FinalArena } from './final_arena';
 import { JefeArena } from './jefe_arena';
 import { PAL_ARENA } from './paleta_arena';
 import { construirSuelo } from './suelo_arena';
@@ -47,7 +46,6 @@ export class ArenaScene extends Phaser.Scene {
   avisos!: AvisosArena;
   efectos!: EfectosArena;
   clima!: ClimaArena;
-  final!: FinalArena;
 
   constructor(puente: PuenteArena) {
     super('arena');
@@ -83,7 +81,6 @@ export class ArenaScene extends Phaser.Scene {
     this.crearActores();
     construirArboles(this, this.puente.cfg, this.origen, this.ancho, this.alto);
     this.clima = new ClimaArena(this, this.puente.cfg, this.ancho, this.alto, this.origen, red);
-    this.final = new FinalArena(this, this.puente.cfg, this.jefe, red);
   }
 
   /** Sombra elíptica de `w` px de ancho (una textura por ancho, en un solo escalón de alfa). */
@@ -221,9 +218,7 @@ export class ArenaScene extends Phaser.Scene {
     this.dibujarJugador(c);
     this.efectos.procesar(ev, c, this.boca, this.pies);
     this.efectos.actualizar(dt);
-    if (ev.some(e => e.t === 'victoria')) this.final.empezar(c);
     this.jefe.dibujar(c, this.reloj, this.efectos.jefeBlancoMs);
-    this.final.actualizar(dt);
     this.dibujarInvocaciones(c);
   }
 

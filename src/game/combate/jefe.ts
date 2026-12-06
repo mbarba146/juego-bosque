@@ -45,7 +45,6 @@ function empezarTransicion(c: EstadoCombate, cfg: ConfigCombate): void {
 function rendirse(c: EstadoCombate): void {
   limpiarCombo(c);
   limpiarTodo(c);
-  extJefe(c.jefe).lineasDichas = 0;
   ir(c, 'RENDIDO');
   c.eventos.push({ t: 'rendido' });
 }
@@ -304,14 +303,13 @@ export function pasoJefe(c: EstadoCombate, cfg: ConfigCombate, dtMs: number): vo
 }
 
 /**
- * Rendición con confesión. El jefe camina al centro (a la lumbre, si esta es sólida: se sienta junto a ella) a
- * `vel_mult` de su velocidad y dice `rendicion.lineas` frases, una cada `linea_cada_ms` (la primera al rendirse).
- * Disparar o tocarlo termina la pelea, pero no antes de `lineas × linea_cada_ms`, ni antes de llegar, y el disparo que
- * lo rinde no cuenta. El jugador no puede caer (`golpearJugador` y `esInvulnerable` lo rechazan en RENDIDO).
+ * Rendición. El jefe camina al centro (a la lumbre, si esta es sólida: se sienta junto a ella) a `vel_mult` de su
+ * velocidad. Disparar o tocarlo termina la pelea, pero no antes de `rendicion.espera_ms`, ni antes de llegar, y el
+ * disparo que lo rinde no cuenta. El jugador no puede caer (`golpearJugador` y `esInvulnerable` lo rechazan en RENDIDO).
+ * Al terminar entra la película final (src/arena/cinematica.ts); la confesión que antes decía aquí se quitó en V17.
  */
 function pasoRendido(c: EstadoCombate, cfg: ConfigCombate, F: FaseConfig, dtMs: number, disparo: boolean): void {
   const j = c.jefe;
-  const e = extJefe(j);
   const R = cfg.jefe.rendicion;
   const L = cfg.arena.lumbre;
   const parar = L.solida ? L.radio_px + F.hitbox_radio_px + 4 : 0;
@@ -321,11 +319,8 @@ function pasoRendido(c: EstadoCombate, cfg: ConfigCombate, F: FaseConfig, dtMs: 
     j.x += ((L.x - j.x) / d) * s;
     j.y += ((L.y - j.y) / d) * s;
   }
-  while (e.lineasDichas < R.lineas && j.tEstado - dtMs >= e.lineasDichas * R.linea_cada_ms - 1e-9) {
-    c.eventos.push({ t: 'confesion', linea: ++e.lineasDichas });
-  }
-  // El paso en que se rindió (tEstado == dtMs) no puede ganar, y tampoco antes de terminar la confesión ni de llegar.
-  if (j.tEstado <= dtMs + 1e-9 || j.tEstado < R.lineas * R.linea_cada_ms - 1e-9 || distancia(j, L) > parar + 1e-6) return;
+  // El paso en que se rindió (tEstado == dtMs) no puede ganar, y tampoco antes de la espera ni de llegar.
+  if (j.tEstado <= dtMs + 1e-9 || j.tEstado < R.espera_ms - 1e-9 || distancia(j, L) > parar + 1e-6) return;
   if (disparo || distancia(j, c.jugador) <= cfg.jugador.hitbox_radio_px + F.hitbox_radio_px + 4) {
     c.resultado = 'victoria';
     limpiarTodo(c);

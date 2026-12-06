@@ -32,13 +32,6 @@ export class JefeArena {
     }
   }
 
-  /** Transparencia del jefe y su sombra (la disolución final). */
-  atenuar(a: number): void {
-    this.imagen.setAlpha(a);
-    this.sombra.setAlpha(a);
-    this.cuernos.setAlpha(a);
-  }
-
   dibujar(c: EstadoCombate, reloj: number, blancoMs: number): void {
     const j = c.jefe, hb = HITBOX_JEFE[j.fase];
     const mueve = Math.hypot(j.x - this.prev.x, j.y - this.prev.y) > 0.05;

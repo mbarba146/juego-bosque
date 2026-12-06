@@ -53,11 +53,11 @@ export async function caer(page: Page): Promise<void> {
   await page.evaluate(() => window.game!.step(2, true));
 }
 
-/** Vence con la ayuda de pruebas y deja que el mundo despierte y abra la carta que entrega el jefe. */
+/** Vence con la ayuda de pruebas: el HUD se apaga, sube el blanco y entra la película (no se abre ninguna carta). */
 export async function vencer(page: Page): Promise<void> {
   await page.evaluate(() => window.game!.__vencerJefe!());
-  await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('card');
-  await page.evaluate(() => window.game!.step(1, true));
+  expect(await page.evaluate(() => window.game!.scene)).toBe('final');
+  await expect.poll(() => page.evaluate(() => window.game!.cinematica?.fase), { timeout: 15000 }).toBe('pelicula');
 }
 
 const entradaItems = (): Record<string, number> => {

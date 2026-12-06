@@ -1,10 +1,10 @@
-// Reacciones del mundo y actores de la escena final. Solo dibuja lo que dicta el estado (src/game/final.ts y
-// src/game/narrativa/reacciones.ts); los textos salen de data/textos.json y los números de data/mundo_layout.json.
+// Reacciones del mundo y el mundo terminado (nieve, tinte frío, sin niebla). Solo dibuja lo que dicta el estado
+// (src/game/final.ts y src/game/narrativa/reacciones.ts); los textos salen de data/textos.json y los números de
+// data/mundo_layout.json. La escena final ya no pasa aquí: es la película (src/render/cinematica_capa.ts).
 import * as Phaser from 'phaser';
-import { dist, queueSlotX, readCards } from '../game/estado';
-import { banderasFinal, pasoActual, progresoPaso } from '../game/final';
+import { dist, readCards } from '../game/estado';
+import { banderasFinal } from '../game/final';
 import { fraseCliente, textoEmpleado, textoObjeto, tramoClientes } from '../game/narrativa/reacciones';
-import { textos } from '../game/narrativa/textos';
 import type { GameData, Pos, State } from '../game/tipos';
 import { PAL, hexNum } from './paleta';
 import { textKey } from './texturas';
@@ -19,8 +19,6 @@ export class Reacciones {
   private readonly conejo: Phaser.GameObjects.Image;
   private readonly liston: Phaser.GameObjects.Image;
   private readonly cazado: Phaser.GameObjects.Image;
-  private readonly lucia: Phaser.GameObjects.Image;
-  private readonly conejoNino: Phaser.GameObjects.Image;
   private readonly tinte: Phaser.GameObjects.Image;
   private readonly copos: Phaser.GameObjects.Image[] = [];
   private readonly niebla: Phaser.GameObjects.Image[] = [];
@@ -32,7 +30,6 @@ export class Reacciones {
   private fraseHasta = -1;
   private proxima = 0;
   private readonly rng = { rng: 12345 };
-  private burbujas: { key: string; img: Phaser.GameObjects.Image }[] = [];
 
   constructor(private readonly scene: Phaser.Scene, private readonly data: GameData, mk: Mk, private readonly reduced: boolean) {
     const lm = data.layout.landmarks;
@@ -40,8 +37,6 @@ export class Reacciones {
     this.liston = mk('liston', lm.liston[0], lm.liston[1]).setDepth(lm.liston[1]).setVisible(false);
     const c = data.layout.counter;
     this.cazado = mk('conejo_z1', c.meat_x + 8, c.meat_y - 4).setDepth(c.y + 0.4).setVisible(false);
-    this.lucia = mk('clienta_3', 0, 0).setVisible(false);
-    this.conejoNino = mk('conejo_madera', 0, 0).setTint(TINTE_MADERA).setScale(0.5).setVisible(false);
     const W = scene.scale.width, H = scene.scale.height;
     this.tinte = scene.add.image(0, 0, 'pixel').setOrigin(0, 0).setScrollFactor(0).setTint(TINTE_FRIO).setAlpha(0).setDepth(DEPTH_FX - 4)
       .setDisplaySize(W, H);
@@ -127,7 +122,7 @@ export class Reacciones {
     this.proxima = clock + L.frase_cada_s;
   }
 
-  /** Nieve, tinte frío y niebla del sur. */
+  /** Nieve y tinte frío del mundo terminado, y niebla del sur. */
   private syncAmbiente(st: State, clock: number): void {
     const b = banderasFinal(st);
     const nieva = !!b?.nieve;
@@ -145,39 +140,17 @@ export class Reacciones {
     this.niebla.forEach((img, i) => img.setAlpha(a * (0.35 + 0.2 * i)));
   }
 
-  /** Lucía con el niño, el conejo del mostrador, las burbujas y la caminata final. */
-  private syncEscena(st: State): void {
-    const id = pasoActual(st);
-    const q = this.data.layout.queue;
-    const L = this.data.layout.ui.final;
-    const orden = ['lucia', 'burbujas', 'sur', 'ultima_linea', 'creditos'];
-    const en = st.mode === 'final' && id !== null && orden.includes(id);
-    this.cazado.setVisible(en || st.arena.terminado);
+  /** Objetos que cambian con la historia: el conejo cazado del mostrador (partida terminada), el listón y el conejo de madera. */
+  private syncObjetos(st: State): void {
+    this.cazado.setVisible(st.arena.terminado);
     this.liston.setVisible(st.world.deepest >= 4);
     this.conejo.setVisible(!st.arena.won);
-    this.lucia.setVisible(en);
-    this.conejoNino.setVisible(en && id === 'sur');
-    if (en) {
-      let x = queueSlotX(this.data, 2), y = q.y;
-      if (id === 'sur') { x = st.player.x + L.grupo_dx; y = st.player.y; }
-      this.lucia.setPosition(Math.round(x), Math.round(y)).setDepth(y).setFlipX(false).setFrame(0);
-      this.conejoNino.setPosition(Math.round(x + 9), Math.round(y - 5)).setDepth(y + 0.1);
-      if (id === 'sur') this.lucia.setFrame(1 + (Math.floor(st.final!.ms / 125) % 2));
-    }
-    // Burbujas: se suman una a una y se quedan hasta el paso siguiente.
-    const lista = textos().final.burbujas;
-    const n = id === 'burbujas' ? Math.min(lista.length, 1 + Math.floor(progresoPaso(st) * lista.length)) : 0;
-    while (this.burbujas.length > n) this.burbujas.pop()!.img.destroy();
-    for (let i = this.burbujas.length; i < n; i++) {
-      this.burbujas.push({ key: lista[i].texto, img: this.texto(lista[i].texto, PAL.w, 8) });
-    }
-    this.burbujas.forEach((b, i) => b.img.setPosition(Math.round(queueSlotX(this.data, 2)), Math.round(q.y - 58 + i * 12)).setDepth(DEPTH_FX));
   }
 
   sync(st: State, clock: number): void {
     this.syncTacto(st);
     this.syncFrases(st, clock);
     this.syncAmbiente(st, clock);
-    this.syncEscena(st);
+    this.syncObjetos(st);
   }
 }

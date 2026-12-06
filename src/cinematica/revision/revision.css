@@ -1,0 +1,64 @@
+/* Estilos del HTML de revisión. Colores del juego (index.html); sin fuentes ni imágenes de terceros. */
+:root { --tinta: #1a1220; --ciruela: #3b2433; --crema: #fbecc8; --trigo: #e8c27a; --oro: #f7c548; --marco: #0b0912; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--tinta); color: var(--crema);
+  font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#pagina { display: flex; gap: 20px; align-items: flex-start; padding: 16px; }
+#telefono { flex: none; position: sticky; top: 16px; padding: 10px; border-radius: 34px; background: var(--marco); box-shadow: 0 0 0 2px var(--ciruela); }
+#pantalla { position: relative; width: 414px; height: 896px; background: #000; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; border-radius: 24px; }
+#cine { display: block; flex: none; image-rendering: pixelated; }
+.segura { position: absolute; left: 0; right: 0; pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(247, 197, 72, .5) 0 6px, rgba(26, 18, 32, .5) 6px 12px); }
+#segura-arriba { border-bottom: 2px solid var(--oro); }
+#segura-abajo { border-top: 2px solid var(--oro); }
+
+#panel { flex: 1; min-width: 0; max-width: 820px; }
+h1 { margin: 0 0 12px; font-size: 20px; font-weight: 600; color: var(--trigo); }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+button { font: inherit; color: var(--crema); background: var(--ciruela); border: 1px solid #5a3a4e; border-radius: 6px;
+  padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: var(--trigo); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+button.fuerte { background: var(--trigo); color: var(--tinta); border-color: var(--trigo); font-weight: 600; min-width: 104px; }
+button.activo { background: var(--oro); color: var(--tinta); border-color: var(--oro); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; text-decoration: line-through; }
+#velocidad { display: inline-flex; gap: 4px; }
+#reloj { margin-left: auto; font: 600 18px/1 ui-monospace, Consolas, monospace; color: var(--oro); }
+label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--oro); }
+.rotulo { color: var(--trigo); }
+.nota { margin: 6px 0 12px; color: #c9b9a4; font-size: 13px; }
+#actual { margin: 6px 0; font-size: 16px; min-height: 22px; }
+
+/* Barra de tiempo: arriba las marcas de acto (anchos proporcionales a su duración), abajo el deslizador. */
+#actos { display: flex; height: 22px; border-radius: 4px 4px 0 0; overflow: hidden; }
+#actos button { padding: 0; border: 0; border-left: 2px solid var(--tinta); border-radius: 0; font-size: 12px; min-width: 0; }
+#actos button:first-child { border-left: 0; }
+#barra { display: block; width: 100%; margin: 4px 0 0; accent-color: var(--oro); }
+
+#lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 8px; }
+#lista h2 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--trigo); }
+#lista button { text-align: left; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lista button b { display: inline-block; min-width: 42px; color: var(--trigo); }
+#lista button.activo b { color: var(--tinta); }
+
+/* ?limpio=1: sin panel, el lienzo llena la pantalla. */
+body.limpio { background: #000; overflow: hidden; }
+body.limpio #panel { display: none; }
+body.limpio #pagina { display: block; padding: 0; }
+body.limpio #telefono { padding: 0; border-radius: 0; box-shadow: none; background: #000; }
+body.limpio #pantalla { width: 100vw; height: 100vh; border-radius: 0; }
+
+/* ?hoja y ?ficha: rejilla de cuadros a tamaño entero, sin texto. */
+body.hoja { background: #000; }
+body.hoja #pagina { display: none; }
+#hoja { display: none; }
+body.hoja #hoja { display: grid; width: max-content; }
+#hoja canvas { display: block; image-rendering: pixelated; outline: 1px solid #000; outline-offset: -1px; }
+
+@media (max-width: 900px) {
+  body:not(.limpio) #pagina { flex-direction: column; align-items: center; padding: 8px; }
+  #telefono { position: static; }
+  #panel { width: 100%; }
+}

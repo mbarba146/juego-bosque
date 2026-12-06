@@ -84,12 +84,8 @@
     "pause_resume_s": 0.6,
     "arena_labels": { "disparar": "DISPARO", "rodar": "RODAR", "frasco": "Frasco" },
     "wake_text_s": 4.0,
-    "victory_hold_ms": 1600,
+    "pelicula": { "hud_ms": 600, "blanco_ms": 400 },
     "final": {
-      "creditos_s": 6,
-      "creditos": ["El bosque"],
-      "camina_px": 110,
-      "grupo_dx": 14,
       "niebla_sur": [0.9, 0.75, 0.6, 0.45, 0.3, 0.15],
       "copos": 60,
       "tinte_alfa": 0.1,

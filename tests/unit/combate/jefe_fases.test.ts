@@ -377,7 +377,7 @@ describe('RENDIDO y victoria', () => {
     return c;
   }
 
-  const CONFESION = cfg.jefe.rendicion.lineas * cfg.jefe.rendicion.linea_cada_ms;
+  const ESPERA = cfg.jefe.rendicion.espera_ms;
 
   it('camina al centro (la lumbre) y no ataca', () => {
     const c = rendido();
@@ -394,7 +394,7 @@ describe('RENDIDO y victoria', () => {
 
   it('un disparo da la victoria cuando el jefe ya llegó a la lumbre', () => {
     const c = rendido();
-    correr(c, CONFESION + 500);
+    correr(c, ESPERA + 500);
     expect(c.resultado).toBe('en_curso');
     paso(c, true);
     expect(c.resultado).toBe('victoria');
@@ -402,7 +402,7 @@ describe('RENDIDO y victoria', () => {
 
   it('tocarlo da la victoria cuando el jefe ya llegó a la lumbre', () => {
     const c = rendido();
-    correr(c, CONFESION + 500);
+    correr(c, ESPERA + 500);
     c.jugador.x = c.jefe.x + 6;
     c.jugador.y = c.jefe.y;
     paso(c);

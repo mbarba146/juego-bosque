@@ -86,7 +86,7 @@ export function cargarConfig(json: unknown): ConfigCombate {
   if (!Array.isArray(arena.tocones)) throw new Error('combate.json: falta "arena.tocones" (puede ser una lista vacía)');
   arena.tocones.forEach((t, i) => nums(bloque(t, `arena.tocones[${i}]`), ['x', 'y', 'radio_px'], `arena.tocones[${i}]`));
   const jefe = bloque(raiz.jefe, 'jefe');
-  nums(bloque(jefe.rendicion, 'jefe.rendicion'), ['lineas', 'linea_cada_ms', 'vel_mult'], 'jefe.rendicion');
+  nums(bloque(jefe.rendicion, 'jefe.rendicion'), ['espera_ms', 'vel_mult'], 'jefe.rendicion');
   const fases = jefe.fases;
   if (!Array.isArray(fases) || fases.length !== 3) throw new Error('combate.json: "jefe.fases" debe tener 3 fases');
   fases.forEach((f, i) => {
@@ -159,8 +159,7 @@ function validarInvariantes(c: ConfigCombate): void {
   if (!c.jefe.fases[0].ataques.some((a) => a.id === c.jefe.combos.silla_fuerza && !a.reactivo)) fallo('"jefe.combos.silla_fuerza" debe ser un ataque de la fase 1');
   if (c.jefe.viento.aviso_ms < TELEGRAPH_MIN_MS) fallo(`"jefe.viento.aviso_ms" debe ser al menos ${TELEGRAPH_MIN_MS}`);
   const R = c.jefe.rendicion;
-  if (!Number.isInteger(R.lineas) || R.lineas < 1) fallo('"jefe.rendicion.lineas" debe ser un entero de al menos 1');
-  if (!(R.linea_cada_ms > 0) || !(R.vel_mult > 0)) fallo('"jefe.rendicion.linea_cada_ms" y "vel_mult" deben ser mayores que 0');
+  if (!(R.espera_ms > 0) || !(R.vel_mult > 0)) fallo('"jefe.rendicion.espera_ms" y "vel_mult" deben ser mayores que 0');
   const fases = c.jefe.fases;
   if (!(fases[0].hasta_vida < c.jefe.vida)) fallo('"jefe.fases[0].hasta_vida" debe ser menor que "jefe.vida"');
   const ids = new Set<string>();

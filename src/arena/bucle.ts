@@ -4,11 +4,11 @@ import './integracion.css';
 import type { Game } from 'phaser';
 import combateJson from '../../data/combate.json';
 import {
-  enterArena, fallInArena, iniciarFinal, mejorasCombate, semillaArena, winArena,
+  enterArena, fallInArena, mejorasCombate, semillaArena, winArena,
 } from '../game/arena';
-import { entregarCartaFinal } from '../game/cartas';
 import { cargarConfig } from '../game/combate/config';
 import type { EstadoCombate, EventoCombate, Resultado } from '../game/combate/tipos';
+import { iniciarFinal } from '../game/final';
 import { textos } from '../game/narrativa/textos';
 import type { GameData, State } from '../game/tipos';
 import { audioContext } from '../hook';
@@ -32,6 +32,8 @@ export interface DepsArena {
   bloqueado(): boolean;
   silenciado(): boolean;
   guardar(): void;
+  /** Al vencer: la película final (src/arena/cinematica.ts). Llama a `desmontar` cuando el blanco ya tapa la arena. */
+  alVencer(desmontar: () => void): void;
 }
 
 export interface BucleArena {
@@ -106,7 +108,6 @@ export function crearBucleArena(d: DepsArena): BucleArena {
     evento(e: EventoCombate): void {
       sonido?.evento(e);
       if (e.t === 'cambio_fase') decir(`fase${e.fase}`);
-      if (e.t === 'confesion') decir(`rendicion${e.linea}`);
     },
   };
 
@@ -166,15 +167,12 @@ export function crearBucleArena(d: DepsArena): BucleArena {
       });
       return;
     }
-    // Victoria: se confirma y se guarda ya (como la caída). La carta queda entregada y abierta en el guardado, pero su
-    // evento card_open espera dormido con el mundo: la arena sigue montada mientras la escena la disuelve (hojas y
-    // el papel sobre la nieve) y solo entonces se desmonta, se despierta el mundo y se abre la carta una sola vez.
+    // Victoria: se confirma y se guarda ya (como la caída), con la partida en la escena final. La arena sigue montada
+    // (el jefe rendido) mientras se apaga el HUD y sube el blanco; con la pantalla tapada se desmonta y entra la película.
     winArena(st, d.data);
-    if (!entregarCartaFinal(st, d.data)) iniciarFinal(st);
+    iniciarFinal(st);
     d.guardar();
-    const espera = d.data.layout.ui.victory_hold_ms;
-    // Fuera del bucle de dibujo de Phaser: no se quita una escena desde su propio update.
-    window.setTimeout(desmontar, espera);
+    d.alVencer(desmontar);
   }
 
   return {

@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { IPHONE_11, open, snap } from './ayuda';
 import { vencer } from './camino_arena';
+import { mundoTerminado, saltar } from './pelicula_ayuda';
 import { cargarGuardado, conCaidas, conEntradaPagada, recienLlegadoZ5 } from './preparados';
 
 test.use(IPHONE_11);
@@ -133,27 +134,18 @@ test('entra, recibe daño, rueda a través del siguiente ataque sin daño y cae:
   expect(errores2, errores2.join('\n')).toEqual([]);
 });
 
-test('con la ayuda de pruebas vence, recibe la carta del final, la cierra y el juego sigue respondiendo @arena', async ({ page }) => {
+test('con la ayuda de pruebas vence: entra la película sin carta, se salta y el juego sigue respondiendo @arena', async ({ page }) => {
   const errores = await abrir(page);
   await entrar(page);
   await vencer(page);
   const mid = await page.evaluate(() => window.game!.state as { cards: { open: number | null; found: number[] }; arena: { won: boolean; inside: boolean } });
-  expect(mid.cards.open).toBe(15);
-  expect(mid.cards.found).toContain(15);
+  expect(mid.cards.open).toBeNull();
+  expect(mid.cards.found).not.toContain(15);
   expect(mid.arena).toMatchObject({ won: true, inside: false });
-  const veil = page.locator('.card-veil');
-  await expect(veil).toBeVisible();
-  await page.waitForTimeout(500);
-  await veil.click();
-  await page.waitForTimeout(500);
-  await veil.click();
-  await expect(veil).toBeHidden();
-  // Al cerrar la carta empieza la escena final (sus pruebas están en final.spec.ts) y el reloj avanza.
-  expect(await page.evaluate(() => window.game!.scene)).toBe('final');
-  const t0 = await page.evaluate(() => (window.game!.state as { final: { paso: number; ms: number } }).final);
-  await page.evaluate(() => window.game!.step(120, true));
-  const t1 = await page.evaluate(() => (window.game!.state as { final: { paso: number; ms: number } }).final);
-  expect(t1!.paso * 1e6 + t1!.ms).toBeGreaterThan(t0!.paso * 1e6 + t0!.ms);
+  await expect(page.locator('.card-veil')).toBeHidden();
+  // La película (sus pruebas están en v17_cinematica.spec.ts) se salta y se vuelve al mundo terminado.
+  await saltar(page);
+  await mundoTerminado(page);
   expect(errores, errores.join('\n')).toEqual([]);
 });
 

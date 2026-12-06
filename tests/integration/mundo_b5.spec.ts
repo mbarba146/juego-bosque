@@ -1,9 +1,9 @@
-// B5: capturas del mundo con la historia nueva (objetos, caída, portón, banner de zona, cartas 1 y 15, confesión).
+// B5: capturas del mundo con la historia nueva (objetos, caída, portón, banner de zona, cartas 1 y 15, jefe rendido).
 // Salida: $CAPTURAS_B5 (por omisión test-results/b5). Un guardado preparado por captura; 414x896 a escala 2.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { IPHONE_11, layout, open, start, wait } from './ayuda';
-import { QUERY, caer, entrar, vencer } from './camino_arena';
+import { QUERY, caer, entrar } from './camino_arena';
 import { cargarGuardado, conEntradaPagada, conPocaVida, recienLlegadoZ5 } from './preparados';
 import { pelear } from './osos_ayuda';
 
@@ -56,7 +56,7 @@ test('caída en la arena: despertar con la frase nueva', async ({ page }) => {
   await shot(page, 'despertar');
 });
 
-test('confesión: cada línea de la rendición se ve completa', async ({ page }) => {
+test('rendido: el jefe ya no dice nada (la confesión se quitó en V17; lo cuenta la película)', async ({ page }) => {
   const g = conEntradaPagada();
   g.monte.entradaVista = true;
   await cargarGuardado(page, g);
@@ -82,19 +82,9 @@ test('confesión: cada línea de la rendición se ve completa', async ({ page })
     return { i, estado: c.jefe.estado };
   });
   expect(n.estado).toBe('RENDIDO');
-  const cada = JSON.parse(readFileSync('data/combate.json', 'utf8')).jefe.rendicion.linea_cada_ms as number;
-  for (const k of [1, 2, 3]) {
-    const texto = textos.pelea.lineas.find((l: { momento: string }) => l.momento === `rendicion${k}`).texto as string;
-    if (k > 1) await page.evaluate(ms => { window.game!.step(Math.ceil(ms / 16.67), true); }, cada);
-    const cajas = page.locator('.cb-flotante');
-    await expect(cajas.filter({ hasText: texto })).toHaveCount(1);
-    await expect(cajas, 'solo una línea a la vez: no se encienden una sobre otra').toHaveCount(1);
-    await page.waitForTimeout(450);
-    if (k === 2) await shot(page, 'confesion-linea2');
-    if (k === 3) await shot(page, 'confesion-linea3');
-    const r = await cajas.filter({ hasText: texto }).boundingBox();
-    expect(r && r.x >= 0 && r.x + r.width <= 414, `la línea ${k} cabe en el ancho`).toBe(true);
-  }
+  await page.evaluate(() => window.game!.step(60 * 7, true)); // más que toda la espera de la rendición
+  await expect(page.locator('.cb-flotante')).toHaveCount(0);
+  await shot(page, 'rendido-sin-confesion');
 });
 
 test('banner de la zona 5', async ({ page }) => {
@@ -148,31 +138,4 @@ test('caída por oso: la disculpa entra dentro de la pantalla de caída', async 
   const hasta = Date.now() - t0;
   await expect(caida).toHaveCount(0, { timeout: 4000 });
   console.log(`linea visible a los ${hasta} ms de ver la pantalla; pantalla cerrada a los ${Date.now() - t0} ms`);
-});
-
-test('final: las tres burbujas juntas y la última línea', async ({ page }) => {
-  await cargarGuardado(page, conEntradaPagada());
-  const errores = await open(page, QUERY);
-  await entrar(page);
-  await vencer(page);
-  const veil = page.locator('.card-veil');
-  await expect(veil).toBeVisible();
-  await page.waitForTimeout(500);
-  await veil.click();
-  await page.waitForTimeout(500);
-  await veil.click();
-  await expect(veil).toBeHidden();
-  const pasos = textos.final.pasos as { id: string; ms: number }[];
-  for (const [id, nombre, k] of [['burbujas', 'final-burbujas', 0.97], ['ultima_linea', 'final-ultima-linea', 0.6]] as const) {
-    const i = pasos.findIndex(p => p.id === id), ms = pasos[i].ms;
-    await page.evaluate(({ i, ms, k }) => {
-      const g = window.game!;
-      const st = (): { final: { paso: number; ms: number } | null } => g.state as { final: { paso: number; ms: number } | null };
-      for (let n = 0; n < 6000 && st().final && st().final!.paso < i; n++) g.step(1, false);
-      for (let n = 0; n < 6000 && st().final && st().final!.paso === i && st().final!.ms < ms * k; n++) g.step(1, false);
-      g.step(1, true);
-    }, { i, ms, k });
-    await shot(page, nombre);
-  }
-  expect(errores, errores.join(' | ')).toEqual([]);
 });

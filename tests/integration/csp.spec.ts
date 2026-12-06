@@ -4,7 +4,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { preview, type PreviewServer } from 'vite';
+import { TIEMPOS } from '../../src/cinematica/planos/tiempos';
 import { IPHONE_11 } from './ayuda';
+import { info, saltar } from './pelicula_ayuda';
 import { cargarGuardado, conEntradaPagada } from './preparados';
 
 test.use(IPHONE_11);
@@ -108,9 +110,9 @@ test('la CSP bloquea de verdad eval y los scripts en línea (y el detector de vi
   expect((await violations()).every(v => v.directive.startsWith('script-src'))).toBe(true);
 });
 
-test('las ayudas de pruebas (jefe, colocar, vida del oso, racha) no están en el build publicado y sí en el de un solo archivo', () => {
+test('las ayudas de pruebas (jefe, colocar, vida del oso, racha, película) no están en el build publicado y sí en el de un solo archivo', () => {
   // La misma lista que vigila .github/workflows/pages.yml.
-  const nombres = ['__vencerJefe', '__colocar', '__vidaOso', '__racha'];
+  const nombres = ['__vencerJefe', '__colocar', '__vidaOso', '__racha', '__pelicula'];
   const js = readdirSync('dist/assets').filter(f => f.endsWith('.js'));
   expect(js.length).toBeGreaterThan(0);
   const unico = readFileSync('dist-single/index.html', 'utf8');
@@ -137,6 +139,43 @@ test('con la CSP se entra a la arena, se pelea y se sale sin violaciones', async
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   const guardado = await page.evaluate(() => localStorage.getItem('bosque.save.v2'));
   expect(guardado).not.toBeNull();
+  expect(await violations()).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('dist/ lleva la película en un chunk aparte, sin el panel de revisión ni los nombres de los planos', () => {
+  const js = readdirSync('dist/assets').filter(f => f.endsWith('.js'));
+  const entrada = /<script[^>]*src="\.\/assets\/([^"]+\.js)"/.exec(readFileSync('dist/index.html', 'utf8'))![1];
+  const aparte = js.filter(f => f !== entrada);
+  expect(aparte, 'la película va en su propio chunk').toHaveLength(1);
+  expect(readFileSync(`dist/assets/${entrada}`, 'utf8')).toContain(aparte[0]); // y la entrada lo pide con import()
+  const textos = [...js.map(f => readFileSync(`dist/assets/${f}`, 'utf8')), readFileSync('dist-single/index.html', 'utf8')];
+  // Cadenas propias del panel (src/cinematica/revision/) y los nombres de los planos, como literales del código.
+  const delPanel = ['Acto 0 · el presente', 'No hay una ficha', 'segura-arriba', '__planos', ' · recortable'];
+  const nombres = TIEMPOS.map(t => t.nombre).flatMap(n => [`"${n}"`, `'${n}'`, `\`${n}\``]);
+  for (const t of textos) for (const c of [...delPanel, ...nombres]) expect(t.includes(c), c).toBe(false);
+});
+
+test('con la CSP la película corre en dist/ sin violaciones, con Phaser en pausa, y al saltarla vuelve el juego', async ({ page }) => {
+  const g = conEntradaPagada();
+  g.arena.won = true; // se cerró la app a media película: al entrar a jugar empieza otra vez
+  await cargarGuardado(page, g);
+  const pedidos: string[] = [];
+  page.on('request', r => pedidos.push(r.url()));
+  const { violations, errors } = await abrir(page, '?seed=7&scene=play');
+  await expect.poll(async () => (await info(page)).fase, { timeout: 20000 }).toBe('pelicula');
+  expect(pedidos.some(u => /\/assets\/indice-[^/]+\.js$/.test(u)), 'el chunk de la película se pidió aparte').toBe(true);
+  const a = await info(page);
+  await page.waitForTimeout(1000);
+  const b = await info(page);
+  expect(b.t).toBeGreaterThan(a.t + 300);
+  expect(b).toMatchObject({ phaserPausado: true, phaserDormido: true });
+  const t = await page.evaluate(() => (window.game!.state as { t: number }).t);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window.game!.state as { t: number }).t), 'el juego no simula').toBe(t);
+  await saltar(page);
+  expect(await page.evaluate(() => (window.game!.state as { arena: { terminado: boolean } }).arena.terminado)).toBe(true);
+  expect(await info(page)).toMatchObject({ activa: false, phaserPausado: false, phaserDormido: false });
   expect(await violations()).toEqual([]);
   expect(errors).toEqual([]);
 });

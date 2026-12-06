@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { lineaPuerta, rayasPuerta } from '../../../src/game/narrativa/puerta';
 import { textoObjeto, textoEmpleado, tramoClientes, fraseCliente, etapaClienta } from '../../../src/game/narrativa/reacciones';
-import { pasosFinal } from '../../../src/game/narrativa/final';
+import { BANDERAS_TERMINADO, PASO_FINAL } from '../../../src/game/narrativa/final';
 import { textos, validarTextos, type Textos } from '../../../src/game/narrativa/textos';
 import type { RngHolder } from '../../../src/game/rules';
 
@@ -121,26 +121,15 @@ describe('fraseCliente', () => {
 });
 
 describe('final', () => {
-  it('banderas acumulativas en el orden de la escena', () => {
-    const p = pasosFinal();
-    expect(p.length).toBe(t.final.pasos.length);
-    const claves = ['sinSaludo', 'nieve', 'sinRebrote', 'sinNiebla'] as const;
-    const prim = (k: (typeof claves)[number]) => p.findIndex(x => x[k]);
-    expect(prim('sinSaludo')).toBeLessThan(prim('nieve'));
-    expect(prim('nieve')).toBeLessThan(prim('sinRebrote'));
-    expect(prim('sinRebrote')).toBeLessThan(prim('sinNiebla'));
-    for (const k of claves) {
-      const i = prim(k);
-      expect(i).toBeGreaterThan(0);
-      expect(p.slice(i).every(x => x[k])).toBe(true);
-    }
-    expect(p[0].sinSaludo || p[0].nieve).toBe(false);
+  it('la escena final es un solo paso, la película, y textos.json ya no trae ni su texto ni la confesión', () => {
+    expect(PASO_FINAL).toBe('cinematica');
+    const crudo = t as unknown as Record<string, unknown>;
+    expect(crudo.final).toBeUndefined(); // ni última línea, ni burbujas, ni pasos, ni créditos
+    expect(t.pelea.lineas.map(x => x.momento)).toEqual(['entrada', 'fase2', 'fase3']);
   });
-  it('termina con todas las banderas activas y tiene línea final', () => {
-    const p = pasosFinal();
-    const u = p[p.length - 1];
-    expect([u.sinSaludo, u.nieve, u.sinRebrote, u.sinNiebla]).toEqual([true, true, true, true]);
-    expect(t.final.ultima_linea.length).toBeGreaterThan(0);
+  it('con la partida terminada todas las banderas están encendidas y no se pueden apagar', () => {
+    expect(BANDERAS_TERMINADO).toEqual({ sinSaludo: true, nieve: true, sinRebrote: true, sinNiebla: true });
+    expect(Object.isFrozen(BANDERAS_TERMINADO)).toBe(true);
   });
 });
 

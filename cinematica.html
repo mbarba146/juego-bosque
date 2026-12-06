@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>El bosque · revisión de la cinemática</title>
+</head>
+<body>
+<!-- HTML de revisión de la cinemática (encargo V03b). El texto vive SOLO en el panel; el lienzo no lleva ninguno. -->
+<main id="pagina">
+  <section id="telefono" aria-label="Cinemática">
+    <div id="pantalla">
+      <canvas id="cine"></canvas>
+      <div id="segura-arriba" class="segura" hidden></div>
+      <div id="segura-abajo" class="segura" hidden></div>
+    </div>
+  </section>
+  <aside id="panel" aria-label="Panel de revisión">
+    <h1>Revisión de la cinemática</h1>
+    <div class="fila">
+      <button id="b-inicio" type="button" title="Volver al principio">Inicio</button>
+      <button id="b-atras" type="button" title="Un cuadro atrás">&#9664; cuadro</button>
+      <button id="b-play" type="button" class="fuerte">Reproducir</button>
+      <button id="b-adelante" type="button" title="Un cuadro adelante">cuadro &#9654;</button>
+      <output id="reloj">0:00.0 / 4:37.0</output>
+    </div>
+    <div id="actos" aria-hidden="true"></div>
+    <input id="barra" type="range" min="0" max="277000" step="1" value="0" aria-label="Tiempo">
+    <p id="actual">&nbsp;</p>
+    <div class="fila">
+      <span class="rotulo">Velocidad</span>
+      <span id="velocidad" role="group" aria-label="Velocidad">
+        <button type="button" data-v="0.5">&times;0,5</button>
+        <button type="button" data-v="1" class="activo">&times;1</button>
+        <button type="button" data-v="2">&times;2</button>
+      </span>
+      <label><input id="c-repetir" type="checkbox"> Repetir este plano</label>
+      <label><input id="c-segura" type="checkbox"> Ver zona segura</label>
+      <label><input id="c-recortables" type="checkbox"> Sin recortables</label>
+    </div>
+    <p class="nota">Para probar el salto: mantén pulsado el lienzo 1,2 s. Un toque corto no hace nada.</p>
+    <div id="lista"></div>
+  </aside>
+</main>
+<div id="hoja"></div>
+<script type="module" src="/src/cinematica/revision/panel.ts"></script>
+</body>
+</html>

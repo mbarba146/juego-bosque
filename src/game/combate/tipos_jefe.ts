@@ -63,8 +63,6 @@ export interface ExtJefe {
   invocadas: number;
   /** Destino de la rodada del espejo. */
   destino: Vec | null;
-  /** Líneas de la confesión ya dichas en la rendición. */
-  lineasDichas: number;
 }
 
 export type FormaZona =
@@ -144,7 +142,6 @@ export function extJefe(j: EstadoJefe): ExtJefe {
       invocaMs: 0,
       invocadas: 0,
       destino: null,
-      lineasDichas: 0,
     };
   }
   return j.ext;

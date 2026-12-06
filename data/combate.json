@@ -113,8 +113,7 @@
       "fase2_max_cadena": 2
     },
     "rendicion": {
-      "lineas": 3,
-      "linea_cada_ms": 2000,
+      "espera_ms": 6000,
       "vel_mult": 0.5
     },
     "viento": {

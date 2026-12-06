@@ -70,21 +70,17 @@ describe('rendición por el camino real (pasoCombate)', () => {
   });
 });
 
-describe('confesión del jefe rendido', () => {
+describe('espera del jefe rendido (sin confesión desde V17: lo que contaba lo cuenta la película)', () => {
   const R = cfg.jefe.rendicion;
 
-  it('la confesión emite 3 líneas, una cada 2 000 ms, y la victoria llega después', () => {
-    expect(R.lineas).toBe(3);
-    expect(R.linea_cada_ms).toBe(2000);
+  it('la victoria llega al cumplirse la espera de 6 000 ms, no antes, aunque se dispare y se toque todo el rato', () => {
+    expect(R.espera_ms).toBe(6000);
     const c = casiRendido();
     paso(c, { disparar: true });
     expect(c.jefe.estado).toBe('RENDIDO');
-    const lineas: { linea: number; ms: number }[] = [];
     let victoriaMs = -1;
-    // La primera línea sale en el mismo paso en que se rinde.
-    for (const e of c.eventos) if (e.t === 'confesion') lineas.push({ linea: e.linea, ms: 10 });
     for (let i = 0; i < 1200 && victoriaMs < 0; i++) {
-      // Un jugador impaciente: dispara y toca todo el rato, así que solo la confesión retrasa la victoria.
+      // Un jugador impaciente: dispara y toca todo el rato, así que solo la espera retrasa la victoria.
       c.jugador.cartuchos = 2;
       c.jugador.cadMs = 1e9;
       c.jugador.bloqueoMs = 0;
@@ -92,40 +88,30 @@ describe('confesión del jefe rendido', () => {
       c.jugador.y = c.jefe.y + 12;
       c.eventos = [];
       pasoCombate(c, entrada({ disparar: true }), cfg, 10);
-      const ms = (i + 2) * 10;
-      for (const e of c.eventos) {
-        if (e.t === 'confesion') lineas.push({ linea: e.linea, ms });
-        if (e.t === 'victoria') victoriaMs = ms;
-      }
+      if (c.eventos.some(e => e.t === 'victoria')) victoriaMs = (i + 2) * 10;
     }
-    expect(lineas.map((l) => l.linea)).toEqual([1, 2, 3]);
-    expect(lineas[1].ms - lineas[0].ms).toBeCloseTo(R.linea_cada_ms, -1);
-    expect(lineas[2].ms - lineas[1].ms).toBeCloseTo(R.linea_cada_ms, -1);
-    expect(victoriaMs).toBeGreaterThanOrEqual(R.lineas * R.linea_cada_ms);
-    expect(victoriaMs).toBeLessThanOrEqual(R.lineas * R.linea_cada_ms + 100);
+    expect(victoriaMs).toBeGreaterThanOrEqual(R.espera_ms);
+    expect(victoriaMs).toBeLessThanOrEqual(R.espera_ms + 100);
     expect(c.resultado).toBe('victoria');
   });
 
-  it('en toda la confesión el jugador no cae: el golpe se rechaza', () => {
+  it('el jefe rendido ya no dice nada: en toda la espera solo hay eventos del jugador (la recarga)', () => {
+    const c = casiRendido();
+    paso(c, { disparar: true });
+    const tipos = new Set<string>();
+    for (let ms = 0; ms < R.espera_ms + 500; ms += 10) { c.eventos = []; pasoCombate(c, entrada(), cfg, 10); for (const e of c.eventos) tipos.add(e.t); }
+    expect([...tipos].filter(t => !t.startsWith('recarga'))).toEqual([]);
+  });
+
+  it('en toda la espera el jugador no cae: el golpe se rechaza', () => {
     const c = casiRendido();
     paso(c, { disparar: true });
     c.jugador.vida = 1;
-    for (let ms = 0; ms < R.lineas * R.linea_cada_ms - 100; ms += 100) {
+    for (let ms = 0; ms < R.espera_ms - 100; ms += 100) {
       expect(golpearJugador(c, cfg, 9999, 'hachazo')).toBe(false);
       avanzar(c, 100);
     }
     expect(c.jugador.vida).toBe(1);
     expect(c.resultado).toBe('en_curso');
-  });
-
-  it('bucle.ts dice rendicion<n> en cada confesión, y una clave ausente de textos.json no lanza error', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { textos } = await import('../../../src/game/narrativa/textos');
-    const fuente = readFileSync(new URL('../../../src/arena/bucle.ts', import.meta.url), 'utf8');
-    expect(fuente).toMatch(/e\.t === 'confesion'\) decir\(`rendicion\$\{e\.linea\}`\)/);
-    // `decir` hace exactamente esta búsqueda y solo actúa si hay línea con texto: una clave que aún no existe no la rompe.
-    const buscar = (m: string) => textos().pelea.lineas.find((x) => x.momento === m);
-    for (let n = 1; n <= R.lineas; n++) expect(() => buscar(`rendicion${n}`)).not.toThrow();
-    expect(buscar('rendicion_que_no_existe')).toBeUndefined();
   });
 });

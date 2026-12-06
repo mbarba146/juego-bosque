@@ -13,6 +13,30 @@
       },
       "piso_llamada": 0.35,
       "corte": 0.02
+    },
+    "cine": {
+      "_nota": "Sonido de la película final (src/ui/audio_cine.ts). Una receta por marca de los planos (sonidos[].id): capas de tono (onda, hz, hasta_hz) o de ruido filtrado (ruido = tipo de filtro, hz, q). vol relativo a la salida del juego, ms de duración. Fondo de viento y lumbre mientras dura; rampa_ms al apagarlo.",
+      "rampa_ms": 300,
+      "fondo": {
+        "entrada_ms": 800,
+        "viento": { "hz": 420, "q": 0.7, "vol": 0.07, "rafaga_hz": 0.11, "rafaga": 0.04 },
+        "lumbre": { "hz": 1800, "vol": 0.09, "chasquidos_s": 7 }
+      },
+      "marcas": {
+        "golpe": [
+          { "ruido": "lowpass", "hz": 260, "vol": 0.6, "ms": 90 },
+          { "onda": "sine", "hz": 110, "hasta_hz": 60, "vol": 0.5, "ms": 140 }
+        ],
+        "trato": [
+          { "onda": "sine", "hz": 73, "vol": 0.3, "ms": 1600 },
+          { "onda": "triangle", "hz": 110, "vol": 0.12, "ms": 1200, "retraso_ms": 60 }
+        ],
+        "disparo": [
+          { "ruido": "bandpass", "hz": 1500, "q": 0.7, "vol": 0.8, "ms": 220 },
+          { "ruido": "lowpass", "hz": 400, "vol": 0.5, "ms": 450 },
+          { "onda": "sine", "hz": 80, "hasta_hz": 40, "vol": 0.5, "ms": 180 }
+        ]
+      }
     }
   },
   "tira": {

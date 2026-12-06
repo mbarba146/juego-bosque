@@ -23,15 +23,6 @@ const ultimo = (decl: string, prop: string): string => {
 };
 
 describe('letra de cada voz', () => {
-  const final = leer('src/render/final.css');
-  it('la última línea lleva la letra firme de las cartas y los créditos la sans', () => {
-    const l = declaraciones(final, '.final-linea');
-    expect(ultimo(l, 'font')).toMatch(/italic/);
-    expect(ultimo(l, 'font')).toMatch(/Georgia/);
-    const c = declaraciones(final, '.final-credito');
-    expect(ultimo(c, 'font')).toMatch(/system-ui/);
-    expect(ultimo(c, 'font')).not.toMatch(/Georgia|italic/);
-  });
   it('fuera de las cartas cada voz conserva su letra', () => {
     const puerta = declaraciones(leer('src/arena/integracion.css'), '.letrero-inscripcion');
     expect(ultimo(puerta, 'font')).toMatch(/Georgia/);
@@ -130,11 +121,5 @@ describe('puerta con la partida terminada', () => {
     expect(mostrarLinea('algo', false)).toBe(true);
     expect(mostrarLinea('algo', true)).toBe(false);
     expect(mostrarLinea('', false)).toBe(false);
-  });
-});
-
-describe('burbujas del final', () => {
-  it('la primera queda arriba', () => {
-    expect(leer('src/render/reacciones.ts')).toMatch(/q\.y - 58 \+ i \* 12/);
   });
 });

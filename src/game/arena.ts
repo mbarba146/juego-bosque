@@ -135,7 +135,7 @@ export function normalizarPeleaCargada(state: State, data: GameData): void {
   state.player.moving = false;
 }
 
-/** Victoria: la puerta no vuelve a cobrar y el juego sigue vivo en la base. La carta 15 y la escena final son del constructor 2. */
+/** Victoria: la puerta no vuelve a cobrar. La escena final (la película) la empieza iniciarFinal de src/game/final.ts. */
 export function winArena(state: State, data: GameData): void {
   if (!state.arena.inside) return;
   state.arena.inside = false;
@@ -145,30 +145,4 @@ export function winArena(state: State, data: GameData): void {
   state.player.x = x;
   state.player.y = y;
   state.events.push({ t: 'arena_win' });
-}
-
-/**
- * Al cargar: si se cerró el juego a media escena final (ganada, sin terminar y jugando), la escena se repite desde
- * el principio. No toca una partida con carta abierta (esa carta abre el final al cerrarse). Devuelve si la relanzó.
- */
-export function reanudarAlCargar(state: State): boolean {
-  if (!state.arena.won || state.arena.terminado || state.mode !== 'play') return false;
-  iniciarFinal(state);
-  return true;
-}
-
-/**
- * PUNTO DE ENTRADA DE LA ESCENA FINAL. Se llama al cerrar la carta que entrega el jefe. La escena vive en src/game/final.ts
- * (modo 'final'); main.ts la llama desde onCardClosed DESPUÉS de cerrar la carta. Es idempotente.
- */
-export function iniciarFinal(state: State): void {
-  state.arena.inside = false;
-  state.arena.won = true;
-  if (state.arena.terminado) { state.mode = 'play'; return; }
-  if (state.final) return;
-  // Paso 0 (la carta) dura 0 ms: el primer paso de reloj pasa al siguiente. Aquí no se leen textos (esto lo importan las pruebas e2e).
-  state.mode = 'final';
-  state.player.moving = false;
-  state.final = { paso: 0, ms: 0 };
-  state.events.push({ t: 'final_inicio' });
 }

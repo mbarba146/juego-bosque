@@ -4,12 +4,31 @@
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { TIEMPOS_TS, vaciarNombres } from './scripts/sin-nombres-planos.ts';
 
 /** En el build de un solo archivo no hay public/: se quitan los <link> del manifest y del ícono (marcados data-pwa). */
 function quitarPwaEnSingle(): Plugin {
   return {
     name: 'quitar-pwa-en-single',
     transformIndexHtml: html => html.replace(/<link [^>]*data-pwa[^>]*>\n?/g, ''),
+  };
+}
+
+/**
+ * La película final va en el juego, pero los nombres de sus planos son del panel de revisión: se vacían al compilar
+ * (scripts/sin-nombres-planos.ts). Antes de quitar los tipos (`pre`), sobre el TypeScript tal como está en disco.
+ */
+function sinNombresDePlanos(): Plugin {
+  return {
+    name: 'sin-nombres-de-planos',
+    apply: 'build', // ni en Vitest ni en el servidor de desarrollo: las pruebas del panel leen los nombres
+    enforce: 'pre',
+    transform(code, id) {
+      if (!TIEMPOS_TS.test(id)) return null;
+      const r = vaciarNombres(code);
+      if (r.vaciados === 0) throw new Error('sin-nombres-de-planos: no se vació ningún nombre de src/cinematica/planos/tiempos.ts');
+      return { code: r.codigo, map: null };
+    },
   };
 }
 
@@ -62,7 +81,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   // public/ lleva el manifest y los íconos de la PWA; el archivo único no los necesita.
   publicDir: mode === 'single' ? false : 'public',
-  plugins: mode === 'single' ? [quitarPwaEnSingle(), viteSingleFile()] : [cspEnBuild()],
+  plugins: mode === 'single' ? [sinNombresDePlanos(), quitarPwaEnSingle(), viteSingleFile()] : [sinNombresDePlanos(), cspEnBuild()],
   // Solo la página del juego: otras páginas del proyecto no se escanean en busca de paquetes.
   optimizeDeps: { entries: ['index.html'] },
   build: {

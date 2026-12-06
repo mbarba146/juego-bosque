@@ -3,6 +3,7 @@
 // osos.json (design/osos-v3.md) y combate.json (design/jefe-combate.md).
 import type { ConfigCombate } from './combate/tipos';
 import type { ConfigOsos, EstadoMonte, EventoMonte } from './osos/tipos';
+import type { PasoFinal } from './narrativa/final';
 
 /** Id de un recurso de balance.resources (leña de pino, carne de venado...). */
 export type Item = string;
@@ -155,14 +156,8 @@ export interface Carta {
 
 export type Pos = [number, number];
 
-/** Números de la escena final y de las reacciones (src/game/final.ts, src/render/final.ts). */
+/** Números del mundo terminado y de las reacciones (src/render/reacciones.ts). */
 export interface FinalLayout {
-  /** Segundos de los créditos y líneas que muestran. */
-  creditos_s: number; creditos: string[];
-  /** Cuánto camina el grupo hacia el sur en el paso del camino (px). */
-  camina_px: number;
-  /** Separación del niño y de la clienta respecto del jugador al caminar (px). */
-  grupo_dx: number;
   /** Alfa de la niebla del sur por zona abierta (índice 0 = zona 1). */
   niebla_sur: number[];
   /** Copos de nieve y su alfa; tinte frío de la pantalla. */
@@ -222,7 +217,9 @@ export interface Layout {
   path: { x: number; half_w: number; plaza_y: number };
   ui: {
     total_cards: number; reset_hold_s: number; card_close_guard_s: number; type_cps: number; type_pause_s: number; save_interval_s: number;
-    pause_resume_s: number; victory_hold_ms: number;
+    pause_resume_s: number;
+    /** Al caer el jefe: ms en que se apaga el HUD y ms de blanco antes del primer plano de la película. */
+    pelicula: { hud_ms: number; blanco_ms: number };
     zone_total_s: number; zone_skip_guard_s: number; zone_pan_start_s: number; zone_pan_end_s: number;
     zone_hold_end_s: number; zone_return_end_s: number; zone_express_s: number; zone_post_s: number; zone_resume_s: number;
     banner_s: number; summary_banner_s: number; feature_toast_s: number;
@@ -367,8 +364,6 @@ export type GameEvent =
   | { t: 'arena_fall'; deaths: number }
   | { t: 'arena_win' }
   | { t: 'final_inicio' }
-  | { t: 'final_paso'; id: string }
-  | { t: 'final_fin' }
   | EventoMonte;
 
 export interface State {
@@ -429,8 +424,8 @@ export interface State {
   /** La zona 5: jugador de combate, osos, botín y ventisca (design/osos-v3.md §14.2). */
   monte: EstadoMonte;
   celebration: { zone: number; t: number } | null;
-  /** Escena final en curso (mode 'final'): paso de pasosFinal() y ms dentro del paso. No se guarda. */
-  final: { paso: number; ms: number } | null;
+  /** Escena final en curso (mode 'final'): un solo paso, la película. No se guarda. */
+  final: { paso: PasoFinal } | null;
   idleT: number;
   settings: { muted: boolean };
   events: GameEvent[];

@@ -1,0 +1,19 @@
+/* Capa de la película final (src/render/cinematica_capa.ts). Sin texto: solo un canvas sobre un fondo liso. */
+
+/* 1. Al caer el jefe se apaga todo lo que flota sobre el mundo (HUD, botones, joystick, avisos); la arena sigue a la vista. */
+#app.pelicula-sale > :not(.pelicula-capa):not(#world) {
+  opacity: 0; transition: opacity var(--pelicula-hud-ms, 0ms) linear; pointer-events: none;
+}
+/* 2. Con la pantalla tapada nada del juego se ve, se toca ni se enfoca: solo la película. */
+#app.en-pelicula > :not(.pelicula-capa) { visibility: hidden !important; }
+
+/* Encima de todo lo del juego; desde el primer instante se lleva los toques (las entradas del juego quedan inertes). */
+.pelicula-capa {
+  position: absolute; inset: 0; z-index: 100; overflow: hidden; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff8ec; opacity: 0; transition: opacity var(--pelicula-blanco-ms, 0ms) linear;
+}
+.pelicula-capa.blanco { opacity: 1; }
+/* Lo que el lienzo no cubre (pantallas más anchas que un teléfono) queda negro, como en el panel de revisión. */
+.pelicula-capa.pelicula { opacity: 1; background: #000; transition: none; }
+.pelicula-capa canvas { display: block; flex: none; }

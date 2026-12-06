@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { IPHONE_11, balance, layout, open, start, wait } from './ayuda';
 import { newState } from '../../src/game/estado';
 import { QUERY, entrar } from './camino_arena';
+import { saltar } from './pelicula_ayuda';
 import { cargarGuardado, conEntradaPagada, datos, recienLlegadoZ5 } from './preparados';
 
 test.use(IPHONE_11);
@@ -45,7 +46,7 @@ test('arena: fase 1 al entrar con las 20 rayas, fase 2 con ventisca, fase 3', as
   expect(errores, errores.join('\n')).toEqual([]);
 });
 
-test('rendido con confesión, carta 15 y final con Lucía y su burbuja', async ({ page }) => {
+test('rendido, la película final y el mundo terminado', async ({ page }) => {
   const errores = await arenaPagada(page);
   await page.evaluate(() => {
     const g = window.game!; const c = g.combate as unknown as C;
@@ -57,26 +58,14 @@ test('rendido con confesión, carta 15 y final con Lucía y su burbuja', async (
     g.hold('Space', false); g.step(40, true);
   });
   await page.waitForTimeout(600);
-  await shot(page, '11-rendido-confesion');
+  await shot(page, '11-rendido');
   await page.evaluate(() => window.game!.__vencerJefe!());
-  await expect.poll(() => page.evaluate(() => window.game!.scene)).toBe('card');
-  await page.evaluate(() => window.game!.step(1, true));
-  const veil = page.locator('.card-veil');
-  await expect(veil).toHaveAttribute('data-complete', 'true', { timeout: 40000 });
-  await shot(page, '12-carta-15');
-  await page.waitForTimeout(500); await veil.click(); await expect(veil).toBeHidden();
-  for (const [k, nombre] of [[0.05, '13a-final-lucia-papa'], [0.7, '13b-final-lucia-tres-burbujas']] as const) {
-    await page.evaluate(k => {
-      const g = window.game!; type F = { final: { paso: number; ms: number } | null };
-      const st = (): F => g.state as unknown as F;
-      for (let n = 0; n < 9000 && st().final && st().final!.paso < 7; n++) g.step(1, false);
-      for (let n = 0; n < 9000 && st().final && st().final!.paso === 7 && st().final!.ms < 6000 * k; n++) g.step(1, false);
-      g.step(3, true);
-    }, k);
-    await page.waitForTimeout(300); // el reloj sigue corriendo en vivo
-    await shot(page, nombre);
-    await page.screenshot({ path: `${SALIDA}/${nombre}-zoom.png`, clip: { x: 100, y: 480, width: 314, height: 160 } });
-  }
+  await expect.poll(() => page.evaluate(() => window.game!.cinematica?.fase), { timeout: 15000 }).toBe('pelicula');
+  await page.waitForTimeout(1500);
+  await shot(page, '12-pelicula');
+  await saltar(page);
+  await page.evaluate(() => window.game!.step(3, true));
+  await shot(page, '13-mundo-terminado');
   expect(errores, errores.join('\n')).toEqual([]);
 });
 

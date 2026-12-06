@@ -8,8 +8,9 @@ import textosJson from '../data/textos.json';
 import config from '../data/config.json';
 import layout from '../data/mundo_layout.json';
 import ososJson from '../data/osos.json';
-import { cruzaPortal, iniciarFinal, reanudarAlCargar } from './game/arena';
-import { beginResume, closeCard, idCartaFinal } from './game/cartas';
+import { cruzaPortal } from './game/arena';
+import { beginResume, closeCard } from './game/cartas';
+import { reanudarAlCargar } from './game/final';
 import { cargarConfig } from './game/combate/config';
 import { newState } from './game/estado';
 import { cargarConfigOsos } from './game/osos/config';
@@ -20,6 +21,7 @@ import { step } from './game/step';
 import type { Balance, Carta, GameData, GameEvent, Input, Layout, State } from './game/tipos';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { crearBucleArena, mostrarTexto, type BucleArena } from './arena/bucle';
+import { crearPeliculaJuego, type PeliculaJuego } from './arena/cinematica';
 import { textos } from './game/narrativa/textos';
 import { crearLetrero } from './arena/letrero';
 import { iconoDeForma } from './arena/iconos_ataque';
@@ -29,9 +31,9 @@ import { SonidoCombate } from './ui/combate';
 import { pantallaCaida } from './ui/combate/pantallas';
 import { gananciaPorDistancia } from './ui/audio_distancia';
 import { crearUiMonte, etiquetaBarra, vistaDeMonte } from './ui/monte';
-import { crearCapaFinal } from './render/final';
 import { MundoScene, type RenderBridge } from './render/escena';
 import { Sonido } from './ui/audio';
+import { cargarSonidoCine } from './ui/audio_cine';
 import { createCartasUi } from './ui/carta';
 import { createHud } from './ui/hud';
 import { createInicio } from './ui/inicio';
@@ -78,8 +80,8 @@ function loadSave(): State | null {
 
 const saved = loadSave();
 let state: State = saved ?? newState(data, seedFrom(config.seed));
-// Cerró el juego a media escena final: se repite desde el principio de la escena.
-reanudarAlCargar(state);
+// Cerró el juego a media película final: se repite desde el principio (la abre `pelicula` al entrar a jugar).
+reanudarAlCargar(state, data);
 let lastSavedTick = state.tick;
 let lastSaveAt = -1e9;
 let persistAsked = false;
@@ -108,10 +110,10 @@ const joy = createJoystick(app);
 const keys = new Set<string>();
 const hookJoy: Input = { dx: 0, dy: 0 };
 const taps = new Set<string>();
-// La pelea y el letrero del portón se crean cuando existe el juego de Phaser (más abajo).
+// La pelea, la película final y el letrero del portón se crean cuando existe el juego de Phaser (más abajo).
 let bucle: BucleArena | null = null;
+let pelicula: PeliculaJuego | null = null;
 let letrero: ReturnType<typeof crearLetrero> | null = null;
-let capaFinal: ReturnType<typeof crearCapaFinal> | null = null;
 
 function currentInput(): Input {
   if (joy.input.dx || joy.input.dy) return joy.input;
@@ -227,9 +229,7 @@ queueMicrotask(() => pausaMenu.setMuted(state.settings.muted));
 
 const cartas = createCartasUi(app, data, {
   onCardClosed() {
-    const cerrada = state.cards.open;
     closeCard(state, data);
-    if (cerrada !== null && cerrada === idCartaFinal(data)) iniciarFinal(state); // la carta que entrega el jefe abre el final
     joy.release(); // el joystick arranca suelto después de leer
     save();
   },
@@ -290,9 +290,10 @@ function startPlay(): void {
   screen = 'play';
   openPendingCard();
 }
-/** Carta pendiente al reanudar: abre su vista (también con ?scene=play, que se salta el título). */
+/** Carta pendiente al reanudar: abre su vista (también con ?scene=play, que se salta el título). A media película, la película. */
 function openPendingCard(): void {
   if (state.mode === 'card' && state.cards.open !== null) cartas.open(state.cards.open);
+  pelicula?.revisar();
 }
 if (screen === 'play') { inicio.hide(); openPendingCard(); }
 
@@ -309,7 +310,7 @@ document.addEventListener('visibilitychange', () => {
     save();
     joy.release();
     bucle?.pausarPorSalida(); // dentro de la pelea todo se pausa
-    if (screen === 'play') { screen = 'paused'; pausa.show('Toca para seguir'); }
+    if (screen === 'play' && !pelicula?.activa) { screen = 'paused'; pausa.show('Toca para seguir'); } // la película se pausa sola
   }
 });
 addEventListener('pagehide', save);
@@ -351,16 +352,7 @@ function onEvents(events: GameEvent[]): void {
       }
       if (e.t === 'buy' && e.id === 'escopeta') mostrarTexto(app, textoOso.escopeta_comprada, data.layout.ui.wake_text_s);
     }
-    else if (e.t === 'final_fin') alTerminarFinal();
   }
-}
-
-/** Tras los créditos: guardar la partida terminada y volver al título. Al volver a entrar se camina por el mundo final. */
-function alTerminarFinal(): void {
-  save();
-  joy.release();
-  screen = 'title';
-  inicio.show('Toca para seguir');
 }
 
 // ---- Bucle: paso fijo, el tiempo de cuadro se limita --------------------------------------------
@@ -374,7 +366,6 @@ function advance(dt: number): void {
   relojMonte(dt * 1000);
   hud.update(state, data);
   letrero?.update(state);
-  capaFinal?.update(state);
   if (cruzaPortal(state, data)) bucle?.entrar();
   const nowS = clock.now();
   if (state.tick !== lastSavedTick && nowS - lastSaveAt > data.layout.ui.save_interval_s) save();
@@ -407,6 +398,7 @@ const bridge: RenderBridge = {
     // En modo manual el bucle de Phaser duerme (loop.sleep() detiene el requestAnimationFrame y ni salir ni volver a la
     // página lo despierta: pause/resume solo ajustan el reloj); solo step() mueve el juego. Lo comprueba arena_tiempo_real.spec.ts.
     if (manual) scene.game.loop.sleep();
+    queueMicrotask(() => { if (screen === 'play') pelicula?.revisar(); }); // ready() llega antes de que arranque el bucle
     install({
       get scene() { return screen === 'title' ? 'title' : state.mode; },
       get state() { return state; },
@@ -428,13 +420,14 @@ const bridge: RenderBridge = {
         taps.clear();
         hud.update(state, data);
         letrero?.update(state);
-        capaFinal?.update(state);
-        if (draw) scene.drawNow();
+        if (draw && !pelicula?.activa) scene.drawNow(); // con la película, Phaser en pausa no dibuja
       },
       get combate() { return bucle?.combate() ?? null; },
+      get cinematica() { return pelicula?.info(); },
       // Ayuda de pruebas: solo existe en desarrollo y en el build de un solo archivo, nunca en dist/ (decisión 12).
       ...(import.meta.env.DEV || import.meta.env.MODE === 'single' ? {
         __vencerJefe() { bucle?.vencer(); },
+        __pelicula: pelicula?.control,
         __colocar(x: number, y: number) { state.player.x = x; state.player.y = y; },
         __vidaOso(id: string, vida: number) { const o = state.monte.osos.find(v => v.id === id); if (o) o.vida = vida; },
         __racha(fase: 'calma' | 'aviso' | 'racha') { state.monte.ventisca.fase = fase; state.monte.ventisca.t = 0; },
@@ -461,6 +454,10 @@ const game = new Phaser.Game({
   scene: new MundoScene(bridge),
 });
 
+pelicula = crearPeliculaJuego({
+  game, app, data, estado: () => state, sonido: sound, cfgSonido: cargarSonidoCine(config.audio.cine), deLado: landscape,
+  guardar: save, alVolver() { joy.release(); hud.update(state, data); },
+});
 bucle = crearBucleArena({
   game, app, data,
   estado: () => state,
@@ -474,8 +471,8 @@ bucle = crearBucleArena({
   bloqueado: () => landscape.matches || screen !== 'play',
   silenciado: () => state.settings.muted,
   guardar: save,
+  alVencer: desmontar => (pelicula ? pelicula.desdeArena(desmontar) : desmontar()),
 });
-capaFinal = crearCapaFinal(app, data);
 letrero = crearLetrero(app, data, () => {
   const v = mundoListo?.cameras.main.worldView;
   return v ? { x: v.x, y: v.y, w: v.width, h: v.height } : null;

@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { IPHONE_11, balance, corridaLeyendo, layout, open, snap, start, wait, walkTo, build, type Corrida } from './ayuda';
 import { QUERY, abrir, arena, caer, entrar, vencer } from './camino_arena';
+import { mundoTerminado, saltar } from './pelicula_ayuda';
 import { cargarGuardado, conCaidas, recienLlegadoZ5, texto } from './preparados';
 
 test.use(IPHONE_11);
@@ -207,27 +208,20 @@ test('6. recargar a media pelea conserva la entrada y no suma caída @qa', async
   expect(errores, errores.join('\n')).toEqual([]);
 });
 
-test('7. vence con la ayuda de pruebas, carta 15, final, título y vuelve a entrar @qa', async ({ page }) => {
+test('7. vence con la ayuda de pruebas, película, mundo terminado con la carta 15 y vuelve a entrar @qa', async ({ page }) => {
   const errores = await abrir(page);
   await entrar(page);
   await vencer(page);
-  expect((await snap(page)).cards.open).toBe(15);
-  await page.screenshot({ path: `${QA}/q7-carta15.png` });
-  const veil = page.locator('.card-veil');
-  await page.waitForTimeout(500);
-  await veil.click();
-  await page.waitForTimeout(500);
-  await veil.click();
-  await expect(veil).toBeHidden();
-  expect(await page.evaluate(() => window.game!.scene)).toBe('final');
-  await page.evaluate(() => { const g = window.game!; for (let n = 0; n < 6000 && g.scene === 'final'; n++) g.step(1, false); g.step(1, true); });
-  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
-  await page.screenshot({ path: `${QA}/q7-titulo.png` });
+  expect((await snap(page)).cards.open).toBeNull();
+  await page.screenshot({ path: `${QA}/q7-pelicula.png` });
+  await saltar(page);
+  await mundoTerminado(page);
   expect(await arena(page)).toMatchObject({ won: true, inside: false });
   await page.goto(build('manual=1&seed=7&persist=1'));
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   await page.evaluate(() => { const g = window.game!; g.press('Enter'); g.step(1); });
   expect(await page.evaluate(() => window.game!.scene)).toBe('play');
+  expect((await page.evaluate(() => window.game!.cinematica))?.activa, 'terminada, la película no vuelve').toBe(false);
   expect((await snap(page)).cards.found).toContain(15);
   // La puerta queda cerrada para siempre: caminar hacia ella no mete a la arena.
   await page.evaluate(([x, y]) => { const g = window.game!; const p = (g.state as { player: { x: number; y: number } }).player; p.x = x; p.y = y; g.joystick(0, -1); g.step(240, false); g.joystick(0, 0); g.step(1, true); }, [180, 640]);

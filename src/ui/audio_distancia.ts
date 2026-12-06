@@ -42,7 +42,7 @@ export function grupoDe(e: GameEvent): Grupo {
       return 'osos';
     // Sin sonido en este módulo (los del jugador en el monte los suena sonido_osos).
     case 'cart_load': case 'cart_unload': case 'card_drop': case 'customer': case 'respawn':
-    case 'arena_enter': case 'arena_fall': case 'arena_win': case 'final_inicio': case 'final_paso': case 'final_fin':
+    case 'arena_enter': case 'arena_fall': case 'arena_win': case 'final_inicio':
     case 'disparo': case 'rodada': case 'esquiva_perfecta': case 'sin_stamina': case 'recarga_inicio': case 'recarga_fin':
     case 'frasco_inicio': case 'frasco_cura': case 'frasco_interrumpido': case 'golpe_jugador':
     case 'botin_recogido': case 'ventisca': case 'monte_entra': case 'monte_sale': case 'oso_caida':
