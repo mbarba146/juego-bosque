@@ -67,7 +67,7 @@ describe('osciladores creados', () => {
     vi.stubGlobal('navigator', {});
     vi.stubGlobal('window', { GAME_AUDIO: contextoFalso() });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   async function sonido() {
     const { Sonido } = await import('../../src/ui/audio');
@@ -91,6 +91,14 @@ describe('osciladores creados', () => {
     s.events([{ ...golpe, by: 'emp' }], oyente);
     expect(osciladores).toBe(0);
     s.events([golpe], oyente);
+    expect(osciladores).toBe(1);
+  });
+  it('el primer golpe suena aunque la página lleve menos de 120 ms abierta', async () => {
+    // En el CI (Linux, rápido) performance.now() puede valer menos de 120 al llegar aquí; el primer golpe
+    // no debe confundirse con "otro golpe hace menos de 120 ms".
+    vi.spyOn(performance, 'now').mockReturnValue(50);
+    const s = await sonido();
+    s.events([{ t: 'hit', kind: 'tree', id: 1, x: 0, y: 0, face: 1 }]);
     expect(osciladores).toBe(1);
   });
   it('sin posición del oyente suena como antes (volumen lleno)', async () => {

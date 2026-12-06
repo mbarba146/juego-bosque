@@ -10,7 +10,7 @@ export interface OpcionesDistancia { cfg: ConfigDistancia; mostrador: Punto }
 export class Sonido {
   private ac: AudioContext | null = null;
   private out: GainNode | null = null;
-  private lastHit = 0;
+  private lastHit = -Infinity; // el primer golpe siempre suena, aunque la página lleve menos de 120 ms abierta
   private hits = 0;
   muted = false;
   /** Volumen del evento que suena ahora (0 a 1), por la distancia. */
