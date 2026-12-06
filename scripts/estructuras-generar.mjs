@@ -2,9 +2,11 @@
 // y el texto de los bloques `structures` de data/. Uso: node scripts/estructuras-generar.mjs [matrices|datos]
 // Las láminas viven en la raíz del proyecto (privada): ruta por DISENO o la de la raíz de este repositorio.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DISENO = process.env.DISENO ?? 'C:/Users/marce/Documents/juego-bosque/design/v3b/arte/estructuras';
+const aqui = dirname(fileURLToPath(import.meta.url));
+const DISENO = process.env.DISENO ?? resolve(aqui, '..', 'design', 'v3b', 'arte', 'estructuras'); // desde un worktree: DISENO=<raíz>/design/...
 const LAMINAS = ['base-1', 'base-2', 'base-3', 'campamento-1', 'campamento-2'];
 const salida = resolve('src/render/estructuras');
 // Mapa de color (ronda 8): el amarillo (y) es solo de Lucía y ella no mandó construir nada; el listón y los banderines pasan al rojo del toldo (e).

@@ -43,8 +43,8 @@ jobs:
 
       - run: npm run build
 
-      # Las ayudas de pruebas (jefe, colocar al jugador, vida del oso, racha, película) nunca deben llegar al build publicado.
-      - run: "! grep -rlE '__(vencerJefe|colocar|vidaOso|racha|pelicula)' dist/assets"
+      # Ninguna ayuda de pruebas debe llegar al build publicado. La lista sale del código (scripts/guardia-ayudas.mjs).
+      - run: node scripts/guardia-ayudas.mjs dist
 
       # Lo único que sale de aquí es dist/.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

@@ -6,7 +6,7 @@
 //                       the core loop marked (loop()), events too
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
-//   ?manual=1           the loop does not run; only step() moves the game
+//   ?manual=1           the loop does not run; only step() moves the game (no en el build publicado)
 //   ?scene=<name>       start in that scene
 //   ?seed=<n>           the seed, instead of data/config.json's
 //
@@ -67,8 +67,11 @@ declare global {
 /** The address options. */
 export const params = new URLSearchParams(location.search);
 
-/** True when ?manual=1 is in the address: the loop does not run. */
-export const manual = params.get('manual') === '1';
+/**
+ * True when ?manual=1 is in the address: the loop does not run. Solo en desarrollo y en el build de un solo archivo
+ * (el de las pruebas): en el sitio publicado un enlace con ?manual=1 no congela el juego (análisis de seguridad S1, B3).
+ */
+export const manual = (import.meta.env.DEV || import.meta.env.MODE === 'single') && params.get('manual') === '1';
 
 /** The clock a check injected, else the page's own. */
 export const clock: Clock = window.GAME_CLOCK ?? { now: () => performance.now() / 1000 };

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const json = join(aqui, '..', 'data', 'cartas.json');
-const dir = process.env.BORRADORES ?? 'C:/Users/marce/Documents/juego-bosque/design/v3b';
+const dir = process.env.BORRADORES ?? join(aqui, '..', 'design', 'v3b'); // desde un worktree: BORRADORES=<raíz>/design/v3b
 // Voz del borrador -> valor de `voz` que el código ya entiende (src/ui/carta.ts): el demonio usa 'bosque' (hojas, letra de sistema),
 // Lucía usa 'lucia' (sin efecto especial) y la falsa usa 'tu' con falsa:true (letra del jugador, hojas, orejas abajo).
 const VOZ = { lucia: { voz: 'lucia' }, demonio: { voz: 'bosque' }, falsa: { voz: 'tu', falsa: true } };

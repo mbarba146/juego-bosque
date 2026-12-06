@@ -36,7 +36,7 @@ repórtalo en privado desde la pestaña Security del repositorio ("Report a vuln
 
 ## Derechos
 
-© 2026 Marcelo. Todos los derechos reservados. El código, la historia, los textos de las cartas
+© 2026 mbarba146. Todos los derechos reservados. El código, la historia, los textos de las cartas
 y el arte de este repositorio no tienen licencia de uso: puedes verlos, pero no copiarlos,
 modificarlos ni redistribuirlos sin permiso.
 

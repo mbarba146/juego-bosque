@@ -24,7 +24,7 @@ describe('niveles del conjunto', () => {
     const [u1, u2, u3] = B.niveles;
     const casos: [number, number][] = [[0, 0], [u1 - 1, 0], [u1, 1], [u2 - 1, 1], [u2, 2], [u3 - 1, 2], [u3, 3], [12, 3]];
     for (const [n, nivel] of casos) expect(nivelConjunto(conN(n), data), `${n} contrataciones`).toBe(nivel);
-    expect(B.niveles).toEqual([1, 4, 8]); // umbrales de direccion-mundo.md §4: si Marcelo los cambia, se cambia aquí a propósito
+    expect(B.niveles).toEqual([1, 4, 8]); // umbrales de direccion-mundo.md §4: si se cambian allí, se cambian aquí a propósito
   });
 
   it('comprar mejoras que no son contrataciones no sube el nivel', () => {

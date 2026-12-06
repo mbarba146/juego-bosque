@@ -36,7 +36,7 @@ function pelear(semilla: number, segundos: number, entrada: (c: EstadoCombate, n
   const esc = new EscenaQueBorra();
   const avisos = new AvisosArena(esc.comoEscena);
   for (let n = 0; n < 60 * segundos && c.resultado === 'en_curso'; n++) {
-    c.jugador.vida = c.jugador.vidaMax; // que la pelea dure lo que duró la de Marcelo
+    c.jugador.vida = c.jugador.vidaMax; // que la pelea dure lo que duró la del reporte original
     pasoCombate(c, entrada(c, n), cfg, PASO_MS);
     for (const [k, v] of [['jugador.x', c.jugador.x], ['jugador.y', c.jugador.y], ['jefe.x', c.jefe.x], ['jefe.y', c.jefe.y]] as const) {
       if (!Number.isFinite(v)) return `paso ${n}: ${k}=${v}`;

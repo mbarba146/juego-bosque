@@ -1,0 +1,44 @@
+# Prueba cada pull request (por ejemplo, los de Dependabot) ANTES de mezclarlo. No publica nada.
+#
+# Reglas de seguridad de este archivo:
+# - Se dispara con pull_request, nunca con pull_request_target: el código del PR corre sin secretos
+#   y con un token que solo puede leer.
+# - El token no tiene ningún permiso por defecto; el job solo pide leer el contenido. Sin deploy, secretos ni caché.
+# - Cada acción va fijada por el SHA completo del commit (el tag queda en el comentario), igual que en pages.yml.
+name: Pruebas del PR
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions: {}
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # Instala exactamente lo que fija package-lock.json y no corre scripts de paquetes.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run test:unit
+
+      - run: npm run build
+
+      # Lo mismo que vigila pages.yml antes de publicar.
+      - run: node scripts/guardia-ayudas.mjs dist

@@ -88,7 +88,7 @@ test('con la CSP el juego arranca y se juega 5 segundos sin violaciones', async 
 });
 
 test('la CSP bloquea de verdad eval y los scripts en línea (y el detector de violaciones funciona)', async ({ page }) => {
-  const { violations } = await abrir(page, '?manual=1');
+  const { violations } = await abrir(page);
   expect(await violations()).toEqual([]);
 
   // Dentro de un setTimeout: el código que Playwright evalúa directamente está exento de la CSP,
@@ -110,9 +110,9 @@ test('la CSP bloquea de verdad eval y los scripts en línea (y el detector de vi
   expect((await violations()).every(v => v.directive.startsWith('script-src'))).toBe(true);
 });
 
-test('las ayudas de pruebas (jefe, colocar, vida del oso, racha, película) no están en el build publicado y sí en el de un solo archivo', () => {
-  // La misma lista que vigila .github/workflows/pages.yml.
-  const nombres = ['__vencerJefe', '__colocar', '__vidaOso', '__racha', '__pelicula'];
+test('las ayudas de pruebas (jefe, colocar, vida del oso, racha, película, texturas) no están en el build publicado y sí en el de un solo archivo', () => {
+  // Las de window.game (src/hook.ts). El CI vigila todas, también las del panel, con scripts/guardia-ayudas.mjs.
+  const nombres = ['__vencerJefe', '__colocar', '__vidaOso', '__racha', '__pelicula', '__texturas'];
   const js = readdirSync('dist/assets').filter(f => f.endsWith('.js'));
   expect(js.length).toBeGreaterThan(0);
   const unico = readFileSync('dist-single/index.html', 'utf8');
@@ -120,6 +120,14 @@ test('las ayudas de pruebas (jefe, colocar, vida del oso, racha, película) no e
     for (const f of js) expect(readFileSync(`dist/assets/${f}`, 'utf8'), `${nombre} en ${f}`).not.toContain(nombre);
     expect(unico, `${nombre} en dist-single`).toContain(nombre);
   }
+});
+
+test('en el build publicado ?manual=1 no detiene el juego (un enlace no puede congelarlo)', async ({ page }) => {
+  await abrir(page, '?seed=7&scene=play&manual=1');
+  const t0 = await page.evaluate(() => (window.game!.state as { t: number }).t);
+  await page.waitForTimeout(3000);
+  const t1 = await page.evaluate(() => (window.game!.state as { t: number }).t);
+  expect(t1 - t0).toBeGreaterThan(1); // el bucle real corre solo, sin step()
 });
 
 test('con la CSP se entra a la arena, se pelea y se sale sin violaciones', async ({ page }) => {

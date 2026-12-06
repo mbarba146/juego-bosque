@@ -15,7 +15,7 @@ const SEGUNDOS = 150;
 
 interface Corrida { pasos: number; error: string | null; rodadas: number; fases: number[]; noFinito: string | null }
 
-/** La secuencia de Marcelo, dentro de la página: rodar contra el borde, contra el charco y varias veces seguidas. */
+/** La secuencia del reporte original, dentro de la página: rodar contra el borde, contra el charco y varias veces seguidas. */
 function rodarMucho(page: Page, segundos: number): Promise<Corrida> {
   return page.evaluate((segundos) => {
     const g = window.game!;

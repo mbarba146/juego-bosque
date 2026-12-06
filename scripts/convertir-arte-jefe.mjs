@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const raiz = resolve(process.argv[2] ?? process.env.RAIZ_BOSQUE ?? 'C:/Users/marce/Documents/juego-bosque');
+const raiz = resolve(process.argv[2] ?? process.env.RAIZ_BOSQUE ?? join(aqui, '..'));
 const destino = join(aqui, '..', 'src', 'render', 'arena');
 const url = (...r) => pathToFileURL(join(raiz, ...r)).href;
 const { cargarTs } = await import(url('design', 'v3b', 'html', 'leer-ts.mjs'));
